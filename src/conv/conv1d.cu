@@ -1,14 +1,15 @@
 #include "cuda_check.cuh"
 #include "cuda_profile.cuh"
+#include "yaml.h"
 
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <vector>
 
 constexpr int kTaps = 5;
 constexpr int kRadius = kTaps / 2;
-constexpr int kThreads = 256;  // Eight warps per block on RTX PRO 6000 Blackwell.
 
 struct Filter {
     float taps[kTaps];
@@ -51,10 +52,29 @@ bool verify(const std::vector<float>& input, const std::vector<float>& output, F
     return true;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2) {
+        std::fprintf(stderr, "Usage: %s [device.yaml]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    const char* path = argc == 2 ? argv[1] : CUOPS_DEFAULT_DEVICE_CONFIG;
+    int threads;
+    try {
+        threads = cuops::Settings(path).get_int("conv1d_threads_per_block");
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "%s: %s\n", path, e.what());
+        return EXIT_FAILURE;
+    }
+    int device, max_threads;
+    CUDA_CHECK(cudaGetDevice(&device));
+    CUDA_CHECK(cudaDeviceGetAttribute(&max_threads, cudaDevAttrMaxThreadsPerBlock, device));
+    if (threads < 1 || threads > max_threads) {
+        std::fprintf(stderr, "%s: conv1d_threads_per_block must be in [1, %d]\n", path, max_threads);
+        return EXIT_FAILURE;
+    }
     constexpr int length = (1 << 24) + 1;  // Exercise a partially filled last block.
     constexpr int repeats = 50;
-    constexpr int blocks = (length + kThreads - 1) / kThreads;
+    const int blocks = (length + threads - 1) / threads;
     constexpr std::size_t bytes = length * sizeof(float);
     const Filter filter{{0.0625f, -0.125f, 0.5f, 0.25f, 0.125f}};
 
@@ -72,7 +92,7 @@ int main() {
     }
 
     auto launch = [&](cudaStream_t stream) {
-        conv1d<<<blocks, kThreads, 0, stream>>>(device_input, device_output, length, filter);
+        conv1d<<<blocks, threads, 0, stream>>>(device_input, device_output, length, filter);
         CUDA_CHECK(cudaGetLastError());
     };
     const float mean_ms = cuops::benchmark_kernel_ms<repeats>("conv1d", launch);

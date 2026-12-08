@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Run on the RTX PRO 6000 Blackwell host with CUDA Toolkit 12.8+ and Nsight Systems.
+# Run on the GPU host with the configured CUDA Toolkit and Nsight Systems.
 cd -- "$(dirname -- "$0")"
-mkdir -p build
-nvcc -std=c++17 -O3 -lineinfo -arch=sm_120 -I../include ../src/conv/conv1d.cu -ldl -o build/conv1d
+cmake -S .. -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target conv1d
 
 # Nsight Systems numbers reports automatically (build/report1.nsys-rep, ...).
 cd build

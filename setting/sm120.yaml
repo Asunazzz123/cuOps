@@ -1,0 +1,4 @@
+cuda_architecture: 120
+cuda_toolkit_min_version: 12.8
+# Launch configuration for the five-tap conv1d kernel.
+conv1d_threads_per_block: 256
