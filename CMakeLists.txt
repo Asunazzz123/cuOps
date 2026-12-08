@@ -29,9 +29,9 @@ if(CUOPS_BUILD_YAML OR CUOPS_BUILD_CUDA)
     target_link_libraries(cuops_yaml PUBLIC yaml-cpp::yaml-cpp)
 endif()
 
+
 if(CUOPS_BUILD_CUDA)
-    set(CUOPS_DEVICE_CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/setting/sm120.yaml"
-        CACHE FILEPATH "Default device profile for the build and runtime")
+    set(CUOPS_DEVICE_CONFIG CACHE FILEPATH "Default device profile for the build and runtime")
     set(gpu_config "${CUOPS_DEVICE_CONFIG}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${gpu_config}")
     # These build settings use a flat YAML mapping of numeric scalars.
