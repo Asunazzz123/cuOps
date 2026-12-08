@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run on the RTX PRO 6000 Blackwell host with CUDA Toolkit 12.8+ and Nsight Systems.
+cd -- "$(dirname -- "$0")"
+mkdir -p build
+nvcc -std=c++17 -O3 -lineinfo -arch=sm_120 -I../include ../src/conv/conv1d.cu -ldl -o build/conv1d
+
+# Nsight Systems numbers reports automatically (build/report1.nsys-rep, ...).
+cd build
+exec nsys profile --trace=cuda,nvtx --sample=none --cpuctxsw=none ./conv1d
