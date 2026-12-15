@@ -1,6 +1,6 @@
 #pragma once
 
-#include "cuops/quant_ref.hpp"
+#include "cuops/quant_format.hpp"
 
 #if defined(__CUDACC__)
 #define CUOPS_MMA_HD __host__ __device__

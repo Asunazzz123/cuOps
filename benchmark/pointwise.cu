@@ -1,5 +1,5 @@
 #include "bench.cuh"
-#include "cuops/pointwise.cuh"
+#include "cuops/ops/pointwise.h"
 #include "cuops/pointwise_ref.hpp"
 
 namespace tf = cuops::tf;

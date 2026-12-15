@@ -1,5 +1,6 @@
 #include "bench.cuh"
-#include "cuops/fp4_sm120a.cuh"
+#include "cuops/fp4_layout.hpp"
+#include "cuops/ops/fp4_sm120a.h"
 #include "cuops/linear_ref.hpp"
 
 namespace {

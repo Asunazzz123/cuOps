@@ -1,20 +1,11 @@
-#pragma once
-
+#include "cuops/ops/fp4_sm120a.h"
+#include "cuops/arch/sm120a.cuh"
 #include "cuda_check.cuh"
 #include "cuops/fp4_layout.hpp"
 
 #include <cuda_fp4.h>
 
-#if defined(__CUDA_ARCH__) && !defined(__CUDA_ARCH_FEAT_SM120_ALL)
-#error "Compile the native FP4 experiment separately using -arch=sm_120a"
-#endif
-
 namespace cuops::tf::fp4 {
-
-struct View {
-    const Word* data;
-    const Word* scales;
-};
 
 namespace detail {
 constexpr int warps = 4;
@@ -39,14 +30,7 @@ static __global__ void mma_kernel(View x, View w, float* y, std::size_t tiles, i
                 b[r] = w.data[(col + lane.w_row()) * (k / 8) + 8 * step + lane.w_word(r)];
             const Word sa = x.scales[(row + lane.x_scale_row()) * (k / 64) + step];
             const Word sb = w.scales[(col + lane.w_scale_row()) * (k / 64) + step];
-            asm volatile(
-                "mma.sync.aligned.m16n8k64.row.col.kind::mxf4nvf4.block_scale.scale_vec::4X."
-                "f32.e2m1.e2m1.f32.ue4m3 "
-                "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3}, "
-                "%10, {0,0}, %11, {0,0};\n"
-                : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
-                : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]),
-                  "r"(b[0]), "r"(b[1]), "r"(sa), "r"(sb));
+            arch::mma_fp4_16x8x64(a, b, sa, sb, d);
         }
         #pragma unroll
         for (int r = 0; r < 4; ++r)
@@ -75,7 +59,7 @@ static __global__ void decode_kernel(View a, half* output, std::size_t words) {
 
 }  // namespace detail
 
-inline void linear(View x, View w, float* y, int m, int n, int k, cudaStream_t stream) {
+void linear(View x, View w, float* y, int m, int n, int k, cudaStream_t stream) {
     validate(m, n, k);
     if (!x.data || !x.scales || !w.data || !w.scales || !y)
         throw std::invalid_argument("null FP4 MMA buffer");
@@ -85,7 +69,7 @@ inline void linear(View x, View w, float* y, int m, int n, int k, cudaStream_t s
     CUDA_CHECK(cudaGetLastError());
 }
 
-inline void decode(View a, half* output, int rows, int k, cudaStream_t stream) {
+void decode(View a, half* output, int rows, int k, cudaStream_t stream) {
     if (!a.data || !a.scales || !output || rows <= 0 || k <= 0 || k % 64)
         throw std::invalid_argument("invalid FP4 decode request");
     const std::size_t words = std::size_t(rows) * (k / 8);

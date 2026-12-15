@@ -1,5 +1,5 @@
-#pragma once
-
+#include "cuops/ops/mma.h"
+#include "cuops/arch/mma.cuh"
 #include "cuda_check.cuh"
 #include "cuops/mma_layout.hpp"
 
@@ -38,27 +38,7 @@ __global__ void project(const Byte* x, const float* xs, const Byte* w, const flo
                 b[i] = mma_layout::pack4(w, n, k, col + pos.col, p * 32 + pos.row);
             }
             // All 32 lanes participate, including lanes holding only padding.
-            if constexpr (fp8) {
-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 890 && CUDART_VERSION >= 12040
-                asm volatile(
-                    "mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e4m3.f32 "
-                    "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
-                    : "+f"(acc[0]), "+f"(acc[1]), "+f"(acc[2]), "+f"(acc[3])
-                    : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]));
-#else
-                return; // host checks the compiled image before dispatch
-#endif
-            } else {
-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 800
-                asm volatile(
-                    "mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 "
-                    "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
-                    : "+r"(acc[0]), "+r"(acc[1]), "+r"(acc[2]), "+r"(acc[3])
-                    : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]));
-#else
-                return;
-#endif
-            }
+            arch::mma_16x8x32<fp8>(a, b, acc);
         }
         #pragma unroll
         for (int i = 0; i < 4; ++i) {
@@ -88,7 +68,7 @@ inline bool supported() {
 
 }  // namespace mma_detail
 
-inline bool mma_supported(Quant fmt) {
+bool mma_supported(Quant fmt) {
     if (fmt == Quant::Int8) return mma_detail::supported<Quant::Int8>();
     if (fmt == Quant::FP8) return mma_detail::supported<Quant::FP8>();
     return false;
@@ -96,9 +76,9 @@ inline bool mma_supported(Quant fmt) {
 
 // Prequantized X[M,K] and W[N,K], one FP32 scale per row (group = K).
 // Accumulate INT8 in INT32, or E4M3 in FP32. Scale once and store FP16.
-inline void mma_linear(const std::uint8_t* x, const float* xs, const std::uint8_t* w,
-                       const float* ws, half* y, int m, int n, int k,
-                       Quant fmt, cudaStream_t stream) {
+void mma_linear(const std::uint8_t* x, const float* xs, const std::uint8_t* w,
+                const float* ws, half* y, int m, int n, int k,
+                Quant fmt, cudaStream_t stream) {
     mma_layout::validate(x, xs, w, ws, y, m, n, k, fmt);
     if (!mma_supported(fmt)) throw std::runtime_error("MMA unavailable in selected GPU image");
     const int tiles_n = 1 + (n - 1) / 8;
@@ -107,10 +87,10 @@ inline void mma_linear(const std::uint8_t* x, const float* xs, const std::uint8_
     const int blocks = int(std::min<std::size_t>(65535, (tiles + warps - 1) / warps));
     if (fmt == Quant::FP8)
         mma_detail::project<Quant::FP8><<<blocks, 32 * warps, 0, stream>>>(
-            x, xs, w, ws, y, m, n, k, tiles, tiles_n);
+                x, xs, w, ws, y, m, n, k, tiles, tiles_n);
     else
         mma_detail::project<Quant::Int8><<<blocks, 32 * warps, 0, stream>>>(
-            x, xs, w, ws, y, m, n, k, tiles, tiles_n);
+                x, xs, w, ws, y, m, n, k, tiles, tiles_n);
     CUDA_CHECK(cudaGetLastError());
 }
 

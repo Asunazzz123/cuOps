@@ -1,5 +1,5 @@
 #include "bench.cuh"
-#include "cuops/attention.cuh"
+#include "cuops/ops/attention.h"
 #include "cuops/attention_ref.hpp"
 
 namespace tf = cuops::tf;

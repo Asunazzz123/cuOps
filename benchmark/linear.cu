@@ -1,5 +1,6 @@
 #include "bench.cuh"
-#include "cuops/linear.cuh"
+#include "cuops/linear_ref.hpp"
+#include "cuops/ops/linear.h"
 
 #ifdef CUOPS_HAS_CUTLASS
 #include <cutlass/gemm/device/gemm.h>

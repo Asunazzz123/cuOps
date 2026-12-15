@@ -1,7 +1,9 @@
 #include "bench.cuh"
-#include "cuops/linear.cuh"
-#include "cuops/mma.cuh"
-#include "cuops/quant.cuh"
+#include "cuops/linear_ref.hpp"
+#include "cuops/quant_ref.hpp"
+#include "cuops/ops/linear.h"
+#include "cuops/ops/mma.h"
+#include "cuops/ops/quant.h"
 
 namespace {
 

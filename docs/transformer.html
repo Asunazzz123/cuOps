@@ -64,7 +64,7 @@ main section{padding:55px 0;border-bottom:1px solid var(--line)}.lede{font-size:
 <div class="eyebrow" id="focusArch"></div>
 <h3 id="focusTitle"></h3><p id="focusText"></p>
 <p class="note">数据中心 Blackwell SM100 / SM103 的 <code>tcgen05</code> 路线与这里的 SM120 有区别。阅读 B200 的示例时，先核对指令的 Target ISA。带 a 的二进制单独编译、单独运行。</p>
-<div class="source"><a href="../include/cuops/mma_layout.hpp">线程映射</a><a href="../include/cuops/fp4_sm120a.cuh">FP4 PTX</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/blackwell_functionality.html">SM100 指令</a></div>
+<div class="source"><a href="../include/cuops/mma_layout.hpp">线程映射</a><a href="../include/cuops/arch/sm120a.cuh">FP4 PTX</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/blackwell_functionality.html">SM100 指令</a></div>
 </div></div>
 <details open><summary>读一遍本地编译得到的机器指令</summary>
 <p>CUDA C++ 经过编译器生成 PTX，再由 ptxas 生成目标 GPU 的 cubin。下方助记符来自本项目 CUDA 12.8.93 构建后的 SASS 反汇编。切换顶部显卡可查看对应片段。</p>
@@ -79,10 +79,11 @@ main section{padding:55px 0;border-bottom:1px solid var(--line)}.lede{font-size:
 
 <section id="flow"><div class="eyebrow">02 &nbsp; DECODER</div><h2>跟随一个 token 走完前向</h2>
 <p class="lede">以两层、隐藏维 128 的因果解码器为例。B 是批量，S 是本次输入长度，L 是可见历史总长度。选择各步查看张量形状和代码入口。</p>
+<p class="small">从 <a href="../include/cuops/ops/decoder.h">公开接口</a> 进入 <a href="../src/decoder/decoder.cu">前向实现</a>，再沿各步找到具体 kernel。共享的 <a href="../include/cuops/primitives/reduction.cuh">归约</a>、<a href="../include/cuops/primitives/async_copy.cuh">异步复制</a> 和 <a href="../include/cuops/arch/mma.cuh">MMA 指令封装</a> 在编译对应算子时展开。</p>
 <div class="stepper"><div class="steps" id="steps"></div>
 <div class="explain" id="panel" aria-live="polite">
 <div class="eyebrow" id="stepId"></div><h3 id="stepName"></h3><div class="mono" id="shape"></div>
-<p id="stepDesc"></p><p class="note" id="stepHint"></p><div class="source"><a id="file"></a><a href="../include/cuops/decoder.cuh">完整调用顺序 ↗</a></div>
+<p id="stepDesc"></p><p class="note" id="stepHint"></p><div class="source"><a id="file"></a><a href="../src/decoder/decoder.cu">完整调用顺序 ↗</a></div>
 </div></div>
 <p class="foot">本例用合成权重验证算子。从 FP16 embedding 到 LM head 可连续运行。解码器默认输出所有位置的 logits，greedy 是独立的可选步骤。当前范围为单卡推理前向，未实现训练反向、分页缓存或跨卡通信。</p>
 </section>
@@ -123,7 +124,7 @@ O  = u′ / ℓ′</pre>
 <div class="metrics" id="state"><div><small>最大值 m</small><output></output></div><div><small>指数和 ℓ</small><output></output></div><div><small>输出 u / ℓ</small><output></output></div></div>
 <div class="pillset"><button id="next" aria-pressed="true">读入下一项</button><button id="reset">重置</button></div>
 <p class="small" id="trace"></p>
-<div class="source"><a href="../include/cuops/attention.cuh">online_kernel</a><a href="../include/cuops/attention_ref.hpp">CPU 双精度对照</a></div>
+<div class="source"><a href="../src/attention/attention.cu">online_kernel</a><a href="../include/cuops/attention_ref.hpp">CPU 双精度对照</a></div>
 </div>
 </div>
 </section>
@@ -171,7 +172,7 @@ O  = u′ / ℓ′</pre>
 <p>全局矩阵 → CTA 64 × 64 × 32 → 四个 warp 各管 32 × 32 → 每个 warp 用四个 16 × 16 的 WMMA 累加片段。A、B 分别有两块共享内存缓冲区。计算当前块时，用异步复制预取下一块。</p>
 <p>每行按 40 个 half 分配，包含 8 个 padding。两种操作数的双缓冲共 20 KiB，写回暂存又用 4 KiB。可试着去掉 padding，比对共享内存冲突与实际耗时。</p>
 <p class="small">异步复制等待只约束当前线程的提交组。跨 warp 使用共享内存前还需 CTA 屏障。行首未对齐或 K 不是 8 的倍数时，本例走标量搬运。</p>
-<div class="source"><a href="../include/cuops/linear.cuh">projection</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">Efficient GEMM</a></div></div>
+<div class="source"><a href="../src/gemm/wmma.cu">projection</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">Efficient GEMM</a></div></div>
 <div class="card"><h3>沿 fuse 的调用边界读模型</h3>
 <p><a href="https://github.com/CyberSecurityErial/fuse/blob/main/benchmarks/sm103/ATTENTION_FUSION.md">fuse 的 SM103 注意力实验</a>把 Q/K 的位置变换放在 QKV 投影之后，把残差与整行 RMSNorm 放在 O 投影之后。前者依赖 token 的绝对位置，后者需要整行隐藏维的统计量。</p>
 <p>在本项目里，缓存写入使用 <code>offset + token</code>。MLP 还会用到未归一化的残差，所以融合内核把残差和归一化结果都写出。改变融合边界时，要检查两份输出。</p>
@@ -298,7 +299,7 @@ function device(btn){
     set('archCaption',rtx?'Blackwell   /   SM120 + SM120a   /   CUDA 12.8+':'Ampere   /   SM80   /   CUDA 12.0+');
     set('focusArch',rtx?'BLACKWELL / SM120a':'AMPERE / SM80');
     set('focusTitle',rtx?'追踪四个缩放字节':'追踪共享内存双缓冲');
-    set('focusText',rtx?'先读原生 FP4 内核。一个 warp 在 K 方向一次处理 64 项，A 和 B 的每 16 个值有独立缩放。对照通用 E2M1 解码，找出缩放发生在指令内还是指令外。':'从 linear.cuh 的 stage_panel 开始。跟踪第 p 块的矩阵乘与第 p+1 块的异步复制，找出提交组、等待和全块同步的位置。再比较 INT8 MMA 与 DP4A。');
+    set('focusText',rtx?'先读原生 FP4 内核。一个 warp 在 K 方向一次处理 64 项，A 和 B 的每 16 个值有独立缩放。对照通用 E2M1 解码，找出缩放发生在指令内还是指令外。':'从 async_copy.cuh 的 stage_panel 开始。跟踪第 p 块的矩阵乘与第 p+1 块的异步复制，找出提交组、等待和全块同步的位置。再比较 INT8 MMA 与 DP4A。');
     for(const r of $('comparison').rows)Array.from(r.cells).forEach((v,i)=>v.classList.toggle('hi',i===(rtx?1:2)));
     set('runTitle',rtx?'RTX PRO 6000 · CUDA 12.8+':'A800 · CUDA 12.0+');
     const cmd='benchmark/run.sh '+p;
@@ -307,14 +308,14 @@ function device(btn){
 }
 $('device').querySelectorAll('button').forEach(b=>b.onclick=()=>device(b));device($('device').firstElementChild);
 const steps=[
-['Embedding','查表与第一次 RMSNorm','[B,S] → [B·S,128]','每个 token id 选择词表的一行。RMSNorm 在每行上计算均方根倒数，乘以可学习的 γ。一个 CTA 用 256 个线程分担各列。','先在 warp 内做 shuffle 归约。每个 warp 只写一个部分和，随后所有 warp 读取这 8 个值，归约并广播。','pointwise.cuh'],
-['Q · K · V','把隐藏状态投影到三个空间','Q [B,S,4,32]   K,V [B,S,2,32]','输入按行连续，W 存成 [N,K]。cuBLAS 按列主序解释同一块内存，通过计算 Yᵀ = W Xᵀ 实现 Y = X Wᵀ。这里的 X、W 使用逻辑行主序形状。','解码器保留三个独立输出。bench_linear 另测三个跨步写回与一次打包 GEMM 的差异。','linear.cuh'],
-['RoPE · KV','位置旋转和缓存写入','[B,S,2,32] → [B,capacity,2,32]','将 Q 和 K 的相邻维度两两旋转。对第 d、d+1 维，旋转角为 (offset + s) × θ^(−d / D)。V 只复制，不参与旋转。','本例使用相邻配对。加载采用前后半区配对的模型时需要转换布局。真实缓存批次步长由 capacity 决定。','attention.cuh'],
-['Attention','一组 Query 共用一个 KV 头','[B,S,4,32] → [B·S,128]','这里 Q 头 0、1 使用 KV 头 0，Q 头 2、3 使用 KV 头 1。每个点积除以 √32，再做因果掩码、softmax 和加权求和。','分段 prefill 时，第 i 个 query 可见 L−S+i+1 个 key。若直接用 j≤i，已有的前缀会被错误遮盖。','attention.cuh'],
-['O · Residual','输出投影后保存两份结果','[B·S,128] → residual + normalized','O 投影混合各个注意力头。随后把结果加回 x，保留 FP16 残差，并用这份已经舍入的残差计算 RMSNorm。','单个大矩阵乘的不同 CTA 可能只拥有部分列。跨完整隐藏维的归约需要额外协调，所以本例从投影完成后开始融合。','pointwise.cuh'],
-['SwiGLU · FFN','门控前馈网络','128 → 256 × 2 → 256 → 128','gate 与 up 各自投影到中间维。计算 SiLU(gate) ⊙ up，其中 SiLU(z)=z/(1+exp(−z))，再由 down 投影回隐藏维。','gate 缓冲区可原地覆盖。Q 在注意力结束时已经不再使用，后续复用它存放两次投影产生的残差增量。','decoder.cuh'],
-['Next layer','把下一次归一化提前','residual [B·S,128] → next layer','第二次残差相加与下一层的首个 RMSNorm 合并。最后一层使用 final_norm 权重。每层缓存互相独立，工作区在层间重复利用。','缓存逻辑顺序为 [层, K或V, B, 容量, KV头, D]。同一批样本使用相同的历史长度。','model.hpp'],
-['LM head','词表投影和可选的贪心选择','[B·S,128] → [B·S,512] → [B·S]','LM head 计算词表 logits。只需要最大项时可省去 softmax，因为 softmax 保持顺序。独立 greedy 算子遇到并列最大值时选择最小索引。','解码器实验比较整张 logits。单步解码的输入来自固定测试 token，便于与整段前向的相同位置作数值对照。','decoder.cuh']
+['Embedding','查表与第一次 RMSNorm','[B,S] → [B·S,128]','每个 token id 选择词表的一行。RMSNorm 在每行上计算均方根倒数，乘以可学习的 γ。一个 CTA 用 256 个线程分担各列。','先在 warp 内做 shuffle 归约。每个 warp 只写一个部分和，随后所有 warp 读取这 8 个值，归约并广播。','src/pointwise/pointwise.cu'],
+['Q · K · V','把隐藏状态投影到三个空间','Q [B,S,4,32]   K,V [B,S,2,32]','输入按行连续，W 存成 [N,K]。cuBLAS 按列主序解释同一块内存，通过计算 Yᵀ = W Xᵀ 实现 Y = X Wᵀ。这里的 X、W 使用逻辑行主序形状。','解码器保留三个独立输出。bench_linear 另测三个跨步写回与一次打包 GEMM 的差异。','src/gemm/linear.cu'],
+['RoPE · KV','位置旋转和缓存写入','[B,S,2,32] → [B,capacity,2,32]','将 Q 和 K 的相邻维度两两旋转。对第 d、d+1 维，旋转角为 (offset + s) × θ^(−d / D)。V 只复制，不参与旋转。','本例使用相邻配对。加载采用前后半区配对的模型时需要转换布局。真实缓存批次步长由 capacity 决定。','src/attention/rope_kv.cu'],
+['Attention','一组 Query 共用一个 KV 头','[B,S,4,32] → [B·S,128]','这里 Q 头 0、1 使用 KV 头 0，Q 头 2、3 使用 KV 头 1。每个点积除以 √32，再做因果掩码、softmax 和加权求和。','分段 prefill 时，第 i 个 query 可见 L−S+i+1 个 key。若直接用 j≤i，已有的前缀会被错误遮盖。','src/attention/attention.cu'],
+['O · Residual','输出投影后保存两份结果','[B·S,128] → residual + normalized','O 投影混合各个注意力头。随后把结果加回 x，保留 FP16 残差，并用这份已经舍入的残差计算 RMSNorm。','单个大矩阵乘的不同 CTA 可能只拥有部分列。跨完整隐藏维的归约需要额外协调，所以本例从投影完成后开始融合。','src/pointwise/norm.cu'],
+['SwiGLU · FFN','门控前馈网络','128 → 256 × 2 → 256 → 128','gate 与 up 各自投影到中间维。计算 SiLU(gate) ⊙ up，其中 SiLU(z)=z/(1+exp(−z))，再由 down 投影回隐藏维。','gate 缓冲区可原地覆盖。Q 在注意力结束时已经不再使用，后续复用它存放两次投影产生的残差增量。','src/decoder/decoder.cu'],
+['Next layer','把下一次归一化提前','residual [B·S,128] → next layer','第二次残差相加与下一层的首个 RMSNorm 合并。最后一层使用 final_norm 权重。每层缓存互相独立，工作区在层间重复利用。','缓存逻辑顺序为 [层, K或V, B, 容量, KV头, D]。同一批样本使用相同的历史长度。','include/cuops/model.hpp'],
+['LM head','词表投影和可选的贪心选择','[B·S,128] → [B·S,512] → [B·S]','LM head 计算词表 logits。只需要最大项时可省去 softmax，因为 softmax 保持顺序。独立 greedy 算子遇到并列最大值时选择最小索引。','解码器实验比较整张 logits。单步解码的输入来自固定测试 token，便于与整段前向的相同位置作数值对照。','src/pointwise/pointwise.cu']
 ];
 steps.forEach(([name,title,shape,desc,hint,src],i)=>{
     const btn=el('button','');btn.append(el('span',String(i+1).padStart(2,'0')),name);
@@ -323,7 +324,7 @@ steps.forEach(([name,title,shape,desc,hint,src],i)=>{
         choose($('steps'),btn);
         set('stepId','STEP 0'+(i+1)+' / 08');set('stepName',title);set('shape',shape);
         set('stepDesc',desc);set('stepHint',hint);set('file',src+' ↗');
-        $('file').href='../include/cuops/'+src;
+        $('file').href='../'+src;
     };
 });$('steps').firstChild.click();
 function bytes(n){

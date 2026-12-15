@@ -16,13 +16,6 @@ if(NOT CUOPS_BUILD_CUDA)
     return()
 endif()
 
-if(CUDAToolkit_VERSION VERSION_LESS 12.0)
-    message(FATAL_ERROR "The Transformer experiments require CUDA 12.0+ (12.8+ for SM120)")
-endif()
-add_library(cuops_transformer INTERFACE)
-target_compile_features(cuops_transformer INTERFACE cuda_std_17)
-target_link_libraries(cuops_transformer INTERFACE cuops_cuda CUDA::cublas)
-
 foreach(suite IN ITEMS attention linear pointwise quant mma decoder)
     add_executable(bench_${suite} ${suite}.cu)
     target_link_libraries(bench_${suite} PRIVATE cuops_transformer)
@@ -44,15 +37,9 @@ if(CUTLASS_ROOT)
         $<$<COMPILE_LANG_AND_ID:CUDA,NVIDIA>:--expt-relaxed-constexpr>)
 endif()
 
-# The "a" feature set is not forward compatible. Keep the architecture-
-# specific instructions out of shared targets and the SM80/SM120 fatbin.
-option(CUOPS_SM120A_FP4 "Build the standalone RTX PRO 6000 block-scaled FP4 experiment" OFF)
-if(CUOPS_SM120A_FP4)
-    if(CUDAToolkit_VERSION VERSION_LESS 12.8 OR NOT CMAKE_CUDA_COMPILER_ID STREQUAL "NVIDIA")
-        message(FATAL_ERROR "CUOPS_SM120A_FP4 requires NVIDIA nvcc >= 12.8")
-    endif()
+if(TARGET cuops_fp4_sm120a)
     add_executable(bench_fp4_sm120a fp4_sm120a.cu)
-    target_link_libraries(bench_fp4_sm120a PRIVATE cuops_transformer)
+    target_link_libraries(bench_fp4_sm120a PRIVATE cuops_fp4_sm120a CUDA::cublas)
     set_target_properties(bench_fp4_sm120a PROPERTIES CUDA_ARCHITECTURES OFF)
     target_compile_options(bench_fp4_sm120a PRIVATE
         -lineinfo --generate-code=arch=compute_120a,code=sm_120a)

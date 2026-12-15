@@ -1,5 +1,6 @@
 #include "bench.cuh"
-#include "cuops/decoder.cuh"
+#include "cuops/ops/decoder.h"
+#include "cuops/ops/quant.h"
 #include "../tests/model_fixture.hpp"
 
 #include <optional>

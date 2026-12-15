@@ -1,20 +1,11 @@
-#pragma once
-
+#include "cuops/ops/quant.h"
+#include "cuops/primitives/quant_codec.cuh"
 #include "cuda_check.cuh"
-#include "cuops/quant_ref.hpp"
-
-#include <cuda_fp16.h>
-#include <cuda_fp8.h>
-#if CUDART_VERSION >= 12080
-#include <cuda_fp4.h>
-#endif
-
 #include <type_traits>
 
 namespace cuops::tf {
 namespace quant_detail {
 
-using Byte = std::uint8_t;
 constexpr int threads = 128;
 constexpr int warps = threads / 32;
 constexpr unsigned full = 0xffffffffu;
@@ -43,44 +34,6 @@ inline void dispatch(Quant fmt, F launch) {
         case Quant::FP4:  return launch(std::integral_constant<Quant, Quant::FP4>{});
     }
     throw std::invalid_argument("unknown quantization format");
-}
-
-template <Quant Q>
-constexpr int pack = (Q == Quant::Int4 || Q == Quant::FP4) ? 2 : 1;
-
-// CUDA's conversion routines select instructions or software for the target.
-// The arithmetic in quant_linear is FP32 FMA, not FP4/FP8 Tensor Core MMA.
-template <Quant Q>
-__device__ inline unsigned encode(float value) {
-    if constexpr (Q == Quant::Int8) return unsigned(__float2int_rn(value)) & 255u;
-    if constexpr (Q == Quant::Int4) return unsigned(__float2int_rn(value)) & 15u;
-    if constexpr (Q == Quant::FP8)
-        return __nv_cvt_float_to_fp8(value, __NV_SATFINITE, __NV_E4M3);
-#if CUDART_VERSION >= 12080
-    return __nv_cvt_float_to_fp4(value, __NV_E2M1, cudaRoundNearest);
-#else
-    // E2M1 levels {0, .5, 1, 1.5, 2, 3, 4, 6}. Alternate strict and
-    // inclusive comparisons at each midpoint for round-to-nearest-even.
-    const float v = fabsf(value);
-    const unsigned code = (v > .25f) + (v >= .75f) + (v > 1.25f) + (v >= 1.75f)
-                        + (v > 2.5f) + (v >= 3.5f) + (v > 5.f);
-    return code | ((__float_as_uint(value) >> 28) & 8u);
-#endif
-}
-
-template <Quant Q>
-__device__ inline float decode(unsigned code) {
-    if constexpr (Q == Quant::Int8) return float(int(code ^ 128u) - 128);
-    if constexpr (Q == Quant::Int4) return float(int(code ^ 8u) - 8);
-    if constexpr (Q == Quant::FP8)
-        return __half2float(static_cast<half>(__nv_cvt_fp8_to_halfraw(Byte(code), __NV_E4M3)));
-#if CUDART_VERSION >= 12080
-    return __half2float(static_cast<half>(__nv_cvt_fp4_to_halfraw(Byte(code), __NV_E2M1)));
-#else
-    const int q = int(code & 7u);
-    const float mag = q <= 4 ? q * .5f : (q == 7 ? 6.f : float(q - 2));
-    return (code & 8u) ? -mag : mag;
-#endif
 }
 
 // One warp per (row, group). All-zero groups have scale 1 to avoid 0/0.
@@ -122,12 +75,6 @@ __global__ void pack_kernel(const half* w, Byte* packed, const float* scales,
         }
         packed[i] = Byte(byte);
     }
-}
-
-template <Quant Q>
-__device__ inline half unpack(unsigned byte, int col, const float* row_scales, int group) {
-    const unsigned code = pack<Q> == 1 ? byte : ((byte >> (4 * (col % 2))) & 15u);
-    return __float2half_rn(decode<Q>(code) * row_scales[col / group]);
 }
 
 template <Quant Q>
@@ -214,13 +161,13 @@ static __global__ void dp4a_kernel(const Byte* x, const float* xs, const Byte* w
 // All operations are asynchronous on stream. Supply distinct contiguous
 // buffers. Inputs must be finite. Allocate payload and scale arrays using
 // quant_bytes(fmt, n, k) and quant_scales(n, k, group), respectively.
-inline void quantize(const half* w, std::uint8_t* packed, float* scales, int n, int k,
-                     int group, Quant fmt, cudaStream_t stream) {
+void quantize(const half* w, std::uint8_t* packed, float* scales, int n, int k,
+              int group, Quant fmt, cudaStream_t stream) {
     namespace q = quant_detail;
     q::validate(1, n, k, group, {w, packed, scales});
     const auto l = q::layout(fmt, k, group);
     q::scale_kernel<<<q::grid(n * l.groups, q::warps), q::threads, 0, stream>>>(
-        w, scales, n * l.groups, l, ref::codec::limit(fmt));
+        w, scales, n * l.groups, l, q::limit(fmt));
     CUDA_CHECK(cudaGetLastError());
     q::dispatch(fmt, [&](auto tag) {
         q::pack_kernel<decltype(tag)::value>
@@ -230,8 +177,8 @@ inline void quantize(const half* w, std::uint8_t* packed, float* scales, int n, 
     CUDA_CHECK(cudaGetLastError());
 }
 
-inline void dequantize(const std::uint8_t* packed, const float* scales, half* w,
-                       int n, int k, int group, Quant fmt, cudaStream_t stream) {
+void dequantize(const std::uint8_t* packed, const float* scales, half* w,
+                int n, int k, int group, Quant fmt, cudaStream_t stream) {
     namespace q = quant_detail;
     q::validate(1, n, k, group, {packed, scales, w});
     const auto l = q::layout(fmt, k, group);
@@ -244,8 +191,8 @@ inline void dequantize(const std::uint8_t* packed, const float* scales, half* w,
 }
 
 // X[M,K] times transpose(W[N,K]) -> Y[M,N]. W is prequantized.
-inline void quant_linear(const half* x, const std::uint8_t* packed, const float* scales,
-                         half* y, int m, int n, int k, int group, Quant fmt, cudaStream_t stream) {
+void quant_linear(const half* x, const std::uint8_t* packed, const float* scales,
+                  half* y, int m, int n, int k, int group, Quant fmt, cudaStream_t stream) {
     namespace q = quant_detail;
     q::validate(m, n, k, group, {x, packed, scales, y});
     if (x == y)
@@ -261,9 +208,9 @@ inline void quant_linear(const half* x, const std::uint8_t* packed, const float*
 
 // Quantize both X and W with Quant::Int8 and the same group size. The bound
 // protects the signed INT32 accumulator even for byte -128.
-inline void w8a8_linear(const std::uint8_t* x, const float* xs, const std::uint8_t* w,
-                        const float* ws, half* y, int m, int n, int k, int group,
-                        cudaStream_t stream) {
+void w8a8_linear(const std::uint8_t* x, const float* xs, const std::uint8_t* w,
+                 const float* ws, half* y, int m, int n, int k, int group,
+                 cudaStream_t stream) {
     namespace q = quant_detail;
     q::validate_w8a8(m, n, k, group, x, xs, w, ws, y);
     const auto count = std::size_t(m) * n;

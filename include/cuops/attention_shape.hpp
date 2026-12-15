@@ -7,6 +7,10 @@
 
 namespace cuops::tf::attn_detail {
 
+inline int blocks(std::size_t n, int threads) {
+    return int((n - 1) / threads + 1);
+}
+
 // Input and cache tensors are contiguous [batch, time, heads, dim]. Capacity
 // controls the stride between batches, whereas kv_len bounds the visible keys.
 struct Shape {

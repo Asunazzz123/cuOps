@@ -75,5 +75,8 @@ if(CUOPS_BUILD_CUDA)
 endif()
 
 if(CUOPS_BUILD_TRANSFORMER)
+    if(CUOPS_BUILD_CUDA)
+        add_subdirectory(src)
+    endif()
     add_subdirectory(benchmark)
 endif()
