@@ -3,3 +3,6 @@ data/
 .claude/
 /build/
 /benchmark/results/
+docs/*.html
+
+
