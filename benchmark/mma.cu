@@ -1,0 +1,99 @@
+#include "bench.cuh"
+#include "cuops/linear.cuh"
+#include "cuops/mma.cuh"
+#include "cuops/quant.cuh"
+
+namespace {
+
+namespace bench = cuops::bench;
+namespace tf = cuops::tf;
+using tf::Quant;
+
+// All variants consume the same prequantized operands, one scale per row.
+// Keep calibration outside timing. Decode the packed bytes on CPU using
+// scalar format arithmetic independent of CUDA's conversions and MMA.
+struct Operand {
+    int rows, k;
+    Quant fmt;
+    bench::Buffer<std::uint8_t> packed;
+    bench::Buffer<float> scales;
+    bench::Buffer<half> dense;
+
+    Operand(int rows, int k, Quant fmt, unsigned seed, float amplitude, cudaStream_t stream)
+        : rows(rows), k(k), fmt(fmt), packed(std::size_t(rows) * k), scales(rows),
+          dense(packed.size()) {
+        dense.upload(bench::to_half(bench::random_floats(packed.size(), seed, amplitude)), stream);
+        tf::quantize(dense.data(), packed.data(), scales.data(), rows, k, k, fmt, stream);
+    }
+
+    std::vector<float> decode_cpu(cudaStream_t stream) const {
+        auto data = packed.download(stream);
+        auto scale = scales.download(stream);
+        std::vector<float> values(packed.size());
+        tf::ref::dequantize(data.data(), scale.data(), values.data(), rows, k, k, fmt);
+        return values;
+    }
+
+    void unpack(cudaStream_t stream) {
+        tf::dequantize(packed.data(), scales.data(), dense.data(), rows, k, k, fmt, stream);
+    }
+};
+
+void run_shape(bench::Suite& b, Quant fmt, int m, int n, int k) {
+    const std::string op = fmt == Quant::Int8 ? "mma_int8" : "mma_fp8";
+    const std::string shape = "M=" + std::to_string(m) + " N=" + std::to_string(n) +
+                              " K=" + std::to_string(k);
+    Operand x(m, k, fmt, 53, 1.f, b.stream), w(n, k, fmt, 59, 1.f / std::sqrt(float(k)), b.stream);
+    auto a = x.decode_cpu(b.stream);
+    auto weight = w.decode_cpu(b.stream);
+    std::vector<float> expected(std::size_t(m) * n);
+    tf::ref::linear(a.data(), weight.data(), expected.data(), m, n, k);
+    bench::Buffer<half> y(expected.size());
+    auto test = [&](const std::string& variant, auto fn) {
+        CUDA_CHECK(cudaMemsetAsync(y.data(), 0xff, y.size() * sizeof(half), b.stream));
+        fn();
+        bench::check(op + "/" + variant + " " + shape, y.download(b.stream), expected, .001f, .002f);
+        b.measure(op, variant, shape, fn);
+    };
+    test("m16n8k32", [&] {
+        tf::mma_linear(x.packed.data(), x.scales.data(), w.packed.data(), w.scales.data(),
+                       y.data(), m, n, k, fmt, b.stream);
+    });
+    if (fmt == Quant::Int8)
+        test("dp4a", [&] {
+            tf::w8a8_linear(x.packed.data(), x.scales.data(), w.packed.data(), w.scales.data(),
+                            y.data(), m, n, k, k, b.stream);
+        });
+
+    // Explicit unpacking rounds both operands to FP16 before GEMM.
+    a = bench::to_float(bench::to_half(a));
+    weight = bench::to_float(bench::to_half(weight));
+    tf::ref::linear(a.data(), weight.data(), expected.data(), m, n, k);
+    test("unpack_both_cublas_fp16", [&] {
+        x.unpack(b.stream);
+        w.unpack(b.stream);
+        tf::linear(b.handle, x.dense.data(), w.dense.data(), y.data(), m, n, k, b.stream);
+    });
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
+        for (auto fmt : {Quant::Int8, Quant::FP8}) {
+            if (!tf::mma_supported(fmt)) {
+                if (fmt == Quant::Int8)
+                    throw std::runtime_error("missing SM80+ INT8 MMA image; check build target");
+                std::fprintf(stderr, "SKIP m16n8k32 FP8 on SM%d%d (needs SM89+ image and CUDA 12.4+)\n",
+                             b.device.major, b.device.minor);
+                continue;
+            }
+            run_shape(b, fmt, 1, 9, 7);
+            run_shape(b, fmt, 17, 13, 35);
+            if (!b.quick) {
+                run_shape(b, fmt, 128, 1536, 1024);
+                run_shape(b, fmt, 1, 1536, 4096);
+            }
+        }
+    });
+}

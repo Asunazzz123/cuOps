@@ -1,0 +1,4 @@
+# A800. The Transformer lab uses CUDA 12 headers for FP8 conversion.
+cuda_architecture: 80
+cuda_toolkit_min_version: 12.0
+conv1d_threads_per_block: 256

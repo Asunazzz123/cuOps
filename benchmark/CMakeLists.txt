@@ -1,0 +1,63 @@
+if(BUILD_TESTING)
+    foreach(suite IN ITEMS attention linear pointwise quant decoder mma fp4)
+        add_executable(test_${suite}_cpu ${PROJECT_SOURCE_DIR}/tests/${suite}_cpu.cpp)
+        target_compile_features(test_${suite}_cpu PRIVATE cxx_std_17)
+        target_include_directories(test_${suite}_cpu PRIVATE ${PROJECT_SOURCE_DIR}/include)
+        add_test(NAME cpu_${suite} COMMAND test_${suite}_cpu)
+        set_tests_properties(cpu_${suite} PROPERTIES LABELS cpu)
+    endforeach()
+endif()
+
+add_executable(study_quant quant_study.cpp)
+target_compile_features(study_quant PRIVATE cxx_std_17)
+target_include_directories(study_quant PRIVATE ${PROJECT_SOURCE_DIR}/include)
+
+if(NOT CUOPS_BUILD_CUDA)
+    return()
+endif()
+
+if(CUDAToolkit_VERSION VERSION_LESS 12.0)
+    message(FATAL_ERROR "The Transformer experiments require CUDA 12.0+ (12.8+ for SM120)")
+endif()
+add_library(cuops_transformer INTERFACE)
+target_compile_features(cuops_transformer INTERFACE cuda_std_17)
+target_link_libraries(cuops_transformer INTERFACE cuops_cuda CUDA::cublas)
+
+foreach(suite IN ITEMS attention linear pointwise quant mma decoder)
+    add_executable(bench_${suite} ${suite}.cu)
+    target_link_libraries(bench_${suite} PRIVATE cuops_transformer)
+    target_compile_options(bench_${suite} PRIVATE $<$<COMPILE_LANG_AND_ID:CUDA,NVIDIA>:-lineinfo>)
+    if(BUILD_TESTING)
+        add_test(NAME gpu_${suite} COMMAND bench_${suite} --quick)
+        set_tests_properties(gpu_${suite} PROPERTIES LABELS gpu RUN_SERIAL TRUE)
+    endif()
+endforeach()
+
+if(CUTLASS_ROOT)
+    if(NOT EXISTS "${CUTLASS_ROOT}/include/cutlass/gemm/device/gemm.h")
+        message(FATAL_ERROR "Set CUTLASS_ROOT to the CUTLASS checkout, not its include/ directory")
+    endif()
+    target_include_directories(bench_linear SYSTEM PRIVATE
+        "${CUTLASS_ROOT}/include" "${CUTLASS_ROOT}/tools/util/include")
+    target_compile_definitions(bench_linear PRIVATE CUOPS_HAS_CUTLASS=1)
+    target_compile_options(bench_linear PRIVATE
+        $<$<COMPILE_LANG_AND_ID:CUDA,NVIDIA>:--expt-relaxed-constexpr>)
+endif()
+
+# The "a" feature set is not forward compatible. Keep the architecture-
+# specific instructions out of shared targets and the SM80/SM120 fatbin.
+option(CUOPS_SM120A_FP4 "Build the standalone RTX PRO 6000 block-scaled FP4 experiment" OFF)
+if(CUOPS_SM120A_FP4)
+    if(CUDAToolkit_VERSION VERSION_LESS 12.8 OR NOT CMAKE_CUDA_COMPILER_ID STREQUAL "NVIDIA")
+        message(FATAL_ERROR "CUOPS_SM120A_FP4 requires NVIDIA nvcc >= 12.8")
+    endif()
+    add_executable(bench_fp4_sm120a fp4_sm120a.cu)
+    target_link_libraries(bench_fp4_sm120a PRIVATE cuops_transformer)
+    set_target_properties(bench_fp4_sm120a PROPERTIES CUDA_ARCHITECTURES OFF)
+    target_compile_options(bench_fp4_sm120a PRIVATE
+        -lineinfo --generate-code=arch=compute_120a,code=sm_120a)
+    if(BUILD_TESTING)
+        add_test(NAME gpu_fp4_sm120a COMMAND bench_fp4_sm120a --quick)
+        set_tests_properties(gpu_fp4_sm120a PROPERTIES LABELS gpu RUN_SERIAL TRUE)
+    endif()
+endif()
