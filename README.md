@@ -1,8 +1,8 @@
 # cuOps
 
-以 C++17 和 CUDA 学习 Transformer 推理算子。目标平台为 NVIDIA A800（SM80）和 RTX PRO 6000 Blackwell（SM120）。从[交互学习页](docs/transformer.html)开始，直接用浏览器打开本地 HTML 即可。源码入口为 [decoder.cu](src/decoder/decoder.cu)，形状、对照组和计时说明见 [benchmark/README.md](benchmark/README.md)。
+以 C++17 和 CUDA 学习 Transformer 推理算子。目标平台为 NVIDIA A800（SM80）和 RTX PRO 6000 Blackwell（SM120）。
 
-## 在本地运行
+## 本地运行
 
 CMake 3.25+ 和 C++17 即可运行 CPU 对照测试与量化误差实验，无需 CUDA 或 Python。
 
@@ -40,15 +40,4 @@ benchmark/run.sh pro6000 --quick
 | [mma.cu](src/gemm/mma.cu) · [fp4_sm120a.cu](src/quant/fp4_sm120a.cu) | 显式 warp 级 INT8、FP8 MMA 和 SM120a 原生块缩放 FP4 |
 | [benchmark/](benchmark/) · [tests/](tests/) | 可选 CUTLASS 基线、CUDA Graph、分离与融合对照、CPU 参考和边界测试 |
 
-## 接入自己的权重
 
-`cuops::tf::DeviceModel` 保存借用的设备指针，所有矩阵为连续行主序 [输出维, 输入维]。投影可逐个选择 FP16 或已打包的权重和缩放值。按 [benchmark/decoder.cu](benchmark/decoder.cu) 中的 Storage 示例构造投影，给每条并发序列独立分配 KV 和工作区。同一批中的样本共用前缀长度。
-
-- 先调用 `config.validate(seq, offset)`。准备 `cache_size()` 个 half 和 `workspace_size(max_seq)` 个 half，后者按单次最大输入长度分配。
-- 输入 `ids[B,S]` 为 int。输出 `logits[B,S,V]` 为 half。首次 offset 为 0，随后累加各次实际写入长度。复用缓存时保持 B、层数、容量、KV 布局与权重一致。
-- 传入同一 CUDA stream 和 cuBLAS handle，使用主机标量模式。串行使用 handle，保持指针在设备完成前有效。需要逐步对照时另传 `B*S*heads*(offset+S)` 个 float 的 scores 空间。
-- 默认路径用 cuBLAS 或逐组解码做投影。手写 WMMA、原生低精度 MMA、打包 QKV 和 CUTLASS 是独立对照。整模型不自动选择这些内核。
-
-当前覆盖单卡 decoder-only Transformer 推理前向，使用连续 FP16 KV 缓存与合成权重。没有训练反向、编码器与解码器整网组合、模型文件加载器、跨卡通信或服务调度器。
-
-原来的 [ReLU](src/relu/relu.cu) 和 [Conv1D](src/conv/conv1d.cu) 仍可通过常规 CMake 配置构建。实验预设关闭 YAML 及依赖它的 Conv1D，避免下载依赖。常规配置默认使用 `setting/conv/sm120.yaml`，可用 `CUOPS_DEVICE_CONFIG` 改为 SM80 配置。只构建原有示例时设置 `-DCUOPS_BUILD_TRANSFORMER=OFF`。

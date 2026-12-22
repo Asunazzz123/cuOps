@@ -4,5 +4,6 @@ data/
 /build/
 /benchmark/results/
 docs/*.html
+docs/*.md
 
 
