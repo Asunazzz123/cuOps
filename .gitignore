@@ -1,3 +1,9 @@
 data/
 *.nsys-rep
 .claude/
+/build/
+/benchmark/results/
+docs/*.html
+docs/*.md
+
+

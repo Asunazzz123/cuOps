@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>cuOps · 从一个 warp 到 Transformer</title>
+<style>
+:root{--ink:#162b30;--muted:#51666b;--bg:#f5f6f1;--paper:#fff;--line:#d7ded9;--teal:#006c61;--mint:#a0f2ca;--night:#0c272b;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}html{scroll-padding-top:74px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.78 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}a{color:var(--teal);text-underline-offset:4px;overflow-wrap:anywhere}a:hover{text-decoration-thickness:2px}p{margin:12px 0}b,strong{font-weight:650}h1,h2,h3{line-height:1.28;margin:0;letter-spacing:-.035em}h1{font-size:clamp(38px,4.6vw,67px);font-weight:680}h2{font-size:clamp(26px,3vw,38px);margin:7px 0 17px}h3{font-size:20px;margin:8px 0 13px}small,.small{font-size:13px;color:var(--muted)}.mono,code,pre,output,.eyebrow,.idx{font-family:var(--mono);font-variant-numeric:tabular-nums}code{font-size:.91em;overflow-wrap:anywhere}pre{margin:16px 0;padding:20px 22px;background:#112c31;color:#d3f2e9;border-radius:10px;line-height:1.72;font-size:13px;overflow:auto}button,select,input{font:inherit;accent-color:var(--teal);max-width:100%}select,button,.file{padding:7px 13px;font-size:14px;color:var(--ink);background:white;border:1px solid #bdccc6;border-radius:6px;cursor:pointer}button:hover,.file:hover{border-color:var(--teal)}button[aria-pressed=true],.file{color:white;background:var(--teal);border-color:var(--teal)}:focus-visible{outline:3px solid #eba93e;outline-offset:4px}input[type=range]{width:100%;cursor:pointer;margin:9px 0}
+.wrap{max-width:1180px;margin:auto;padding:0 38px}header{position:sticky;top:0;z-index:3;background:var(--night);border-bottom:1px solid #355253;color:white}.bar,.line,.pillset,.fields,.metrics{display:flex;align-items:center;justify-content:space-between;gap:12px}.bar{min-height:62px}.brand{font:700 21px var(--mono);color:white;text-decoration:none;letter-spacing:-.07em}.brand:before{content:"";display:inline-block;width:12px;height:14px;border:solid var(--mint);border-width:0 4px;transform:skew(-18deg);margin-right:10px}.bar nav{display:flex;gap:25px;white-space:nowrap;overflow:auto}.bar nav a{color:#c0d3d3;font-size:14px;text-decoration:none}.bar nav a:hover,.bar nav .active{color:var(--mint)}
+.hero{background:var(--night);color:white}.hero .wrap{padding-top:55px;padding-bottom:54px;display:grid;grid-template-columns:1.1fr 1fr;gap:46px;align-items:center}.hero p{color:#bdd2d3;max-width:32em;line-height:1.9;margin:21px 0}.eyebrow{font-weight:600;font-size:12px;letter-spacing:.13em;color:var(--teal)}.hero .eyebrow{color:var(--mint);margin-bottom:18px}.hero h1 span{color:var(--mint)}.pillset{justify-content:flex-start;flex-wrap:wrap;gap:7px}.hero button{color:#d8efea;border-color:#456969;background:transparent}.hero button[aria-pressed=true]{color:var(--night);background:var(--mint);border-color:var(--mint)}.hero .small{color:#b1ceca}.scope{padding-top:12px}.instrument{background:#123439;border:1px solid #36595b;border-radius:16px;padding:18px 22px}.instrument .line{font:12px var(--mono);color:#a6d6c8}.instrument svg{display:block;width:100%;margin:13px 0 6px}.instrument input{accent-color:#f7c36a}.instrument output{color:#ffcf83}.instrument .small{font-size:12px}
+main section{padding:55px 0;border-bottom:1px solid var(--line)}.lede{font-size:17px;color:var(--muted);max-width:850px;margin-bottom:23px}.two,.cols,.stepper{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.cols{grid-template-columns:1.4fr 1fr;gap:32px}.card,.stepper{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:24px;min-width:0}.card p:first-child{margin-top:0}.card p:last-child{margin-bottom:0}.card+.card{margin-top:18px}.table{overflow:auto;margin:14px 0}.table table{border-collapse:collapse;text-align:left;width:100%;font-size:14px}.table th,.table td{border-bottom:1px solid var(--line);padding:11px 12px;vertical-align:top}.table th{font-weight:600;color:var(--muted);white-space:nowrap}.table td:first-child{font-weight:600}.table .hi{background:#e3f3ea;color:#095a51}.fields,.metrics{flex-wrap:wrap;align-items:flex-end}.fields label{display:grid;gap:5px;flex:1;min-width:106px;font-size:13px;color:var(--muted)}.metrics{justify-content:flex-start;background:#e5f2e9;padding:18px 20px;border-radius:8px;margin:20px 0;gap:17px}.metrics div{flex:1;min-width:110px}.metrics output{display:block;line-height:1.5;font-weight:600;color:var(--teal);font-size:clamp(17px,2vw,24px)}.metrics small{display:block;font-size:12px}.note{border-left:3px solid #cb9827;margin:19px 0 0;padding:0 0 0 16px;color:#4e5345;font-size:15px}.stepper{grid-template-columns:280px 1fr;padding:0;gap:0;overflow:hidden;align-items:stretch}.steps{background:#e9eee8;display:flex;flex-direction:column;padding:10px;gap:4px}.steps button{background:transparent;border-color:transparent;text-align:left;display:flex;align-items:center;gap:12px;font-weight:550}.steps [aria-pressed=true]{background:var(--night);color:white}.idx{font-size:12px;color:#66827a}.steps [aria-pressed=true] .idx{color:var(--mint)}.explain{padding:25px 29px;min-width:0}.explain h3{font-size:23px}.explain .mono{font-size:14px;color:var(--teal);font-weight:600;overflow-wrap:anywhere}.explain p{margin:15px 0}.foot{margin:16px 0 0;font-size:14px;color:var(--muted)}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}.chip{color:#245753;background:#e6f3ed;padding:6px 10px;border-radius:5px;font:13px var(--mono)}.chip.on{background:var(--teal);color:white}.chart{margin-top:14px;display:grid;gap:13px}.track{background:#e8efec;border-radius:3px;flex:1;height:12px;overflow:hidden}.fill{background:#188d78;height:100%}.datum{display:grid;grid-template-columns:minmax(76px,1fr) 3fr 80px;gap:12px;align-items:center;font:13px var(--mono)}.datum span{overflow-wrap:anywhere}.datum span:last-child{text-align:right}.datum:nth-child(even) .fill{background:#bd7c26}.line{flex-wrap:wrap}.line h3{margin:0}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #eba93e}.result .datum{grid-template-columns:minmax(120px,2fr) 3fr minmax(86px,1fr)}.result{margin-top:22px}.result .fields label{min-width:180px}.result[hidden]{display:none}details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--muted)}footer{padding:35px 0 55px;color:var(--muted);font-size:14px}footer a{display:inline-block;margin:5px 18px 5px 0}footer p{margin-bottom:0}.source{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:14px;margin-top:12px}li+li{margin-top:7px}ol{padding-left:22px}#panel{min-height:320px}
+@media(max-width:870px){.hero .wrap,.two,.cols{grid-template-columns:1fr}.hero .wrap{gap:28px;padding-top:36px;padding-bottom:35px}.instrument{max-width:550px;width:100%}.wrap{padding:0 24px}.stepper{grid-template-columns:215px 1fr}.bar nav{gap:17px}.explain{padding:22px}.metrics{gap:10px}.hero h1 br{display:none}.hero h1 span{display:block}.cols>*,.two>*{min-width:0}.two>.card+.card{margin-top:0}}
+@media(min-width:871px){.two>.card+.card{margin-top:0}.two>.card{align-self:stretch}}
+@media(max-width:600px){body{font-size:15px}.wrap{padding:0 16px}.bar{min-height:54px;gap:17px}.bar nav a{font-size:13px}.brand{font-size:18px}.bar nav{gap:14px}.hero h1{font-size:36px}.hero p{font-size:15px}.instrument{padding:14px}.instrument .line{font-size:11px}main section{padding:37px 0}.stepper{grid-template-columns:minmax(0,1fr)}.steps{display:grid;grid-template-columns:1fr 1fr}.steps button{font-size:12px;padding:6px;gap:6px}.card,.explain{padding:16px}.table td,.table th{font-size:13px;padding:8px!important}.datum,.result .datum{grid-template-columns:minmax(68px,1.3fr) 1fr 74px;gap:6px;font-size:12px}.lede{font-size:15px}.fields label{flex-basis:40%}.metrics div{flex-basis:42%}.line{gap:7px}.metrics{padding:12px}pre{padding:14px;font-size:12px}}
+@media print{header,.file{display:none}main section{break-inside:avoid}.hero,.hero h1 span,.hero .eyebrow,.hero p{background:white;color:var(--ink)}}
+</style>
+</head>
+<body id="top">
+<header><div class="wrap bar"><a class="brand" href="#top">cuOps</a><nav aria-label="章节">
+<a href="#arch">架构</a><a href="#flow">前向</a><a href="#memory">注意力</a><a href="#quant">量化</a><a href="#fuse">融合</a><a href="#lab">实验室</a>
+</nav></div></header>
+<div class="hero"><div class="wrap">
+<div>
+<div class="eyebrow">CUDA &nbsp; / &nbsp; TRANSFORMER LAB</div>
+<h1>从一个 warp<br><span>到 Transformer</span></h1>
+<p>32 个线程如何协作写出 128 个结果？从右侧矩阵的四个亮点出发，沿着一层解码器看数据如何搬运、缩放、复用，最后用自己的 GPU 测量。</p>
+<div class="pillset" id="device" aria-label="目标架构">
+<button aria-pressed="true" data-preset="pro6000">RTX PRO 6000</button>
+<button aria-pressed="false" data-preset="a800">A800</button>
+</div>
+<div class="small scope" id="archCaption"></div>
+</div>
+<div class="instrument">
+<div class="line"><span id="instruction"></span><span>OUTPUT / 16 × 8</span></div>
+<svg id="matrix" viewBox="0 0 422 228" role="img" aria-label="左侧为 warp 中的 32 个 lane，右侧为每个 lane 负责的四个输出位置"></svg>
+<div class="line"><label for="lane">LANE <output id="laneOut"></output></label><output id="coords"></output></div>
+<input id="lane" type="range" min="0" max="31" value="13" aria-label="选择线程编号">
+<div class="small">拖动滑块，观察同一线程如何跨越 8 行写回累加器。</div>
+</div>
+</div></div>
+
+<main class="wrap">
+<section id="arch">
+<div class="eyebrow">01 &nbsp; HARDWARE</div><h2>先看指令，再看显卡名称</h2>
+<p class="lede">两个目标都能用 warp 级矩阵乘加。切换到低精度时，要一起核对输入编码、累加类型、编译目标和实际加载的设备代码。</p>
+<div class="cols">
+<div>
+<div class="table"><table id="comparison">
+<thead><tr><th>实验配置</th><th>RTX PRO 6000</th><th>A800</th></tr></thead>
+<tbody>
+<tr><td>架构</td><td>Blackwell · CC 12.0</td><td>Ampere · CC 8.0</td></tr>
+<tr><td>目标</td><td>sm_120，另编 sm_120a</td><td>sm_80</td></tr>
+<tr><td>每 SM 最大驻留 warp</td><td>48</td><td>64</td></tr>
+<tr><td>FP16 / BF16</td><td>Tensor Core</td><td>Tensor Core</td></tr>
+<tr><td>INT8</td><td>DP4A、MMA</td><td>DP4A、MMA</td></tr>
+<tr><td>FP8 E4M3</td><td>原生 MMA、权重解码</td><td>权重解码</td></tr>
+<tr><td>FP4 E2M1</td><td>块缩放 MMA 需 120a</td><td>权重解码</td></tr>
+</tbody></table></div>
+<p class="small">表中列出本项目采用的路径。实际驻留数还受每个 CTA 的线程数、寄存器、共享内存和分配粒度限制。<a href="https://docs.nvidia.com/cuda/blackwell-tuning-guide/index.html">Blackwell 调优指南</a> · <a href="https://docs.nvidia.com/cuda/ampere-tuning-guide/index.html">Ampere 调优指南</a></p>
+</div>
+<div class="card">
+<div class="eyebrow" id="focusArch"></div>
+<h3 id="focusTitle"></h3><p id="focusText"></p>
+<p class="note">数据中心 Blackwell SM100 / SM103 的 <code>tcgen05</code> 路线与这里的 SM120 有区别。阅读 B200 的示例时，先核对指令的 Target ISA。带 a 的二进制单独编译、单独运行。</p>
+<div class="source"><a href="../include/cuops/mma_layout.hpp">线程映射</a><a href="../include/cuops/arch/sm120a.cuh">FP4 PTX</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/blackwell_functionality.html">SM100 指令</a></div>
+</div></div>
+<details open><summary>读一遍本地编译得到的机器指令</summary>
+<p>CUDA C++ 经过编译器生成 PTX，再由 ptxas 生成目标 GPU 的 cubin。下方助记符来自本项目 CUDA 12.8.93 构建后的 SASS 反汇编。切换顶部显卡可查看对应片段。</p>
+<pre id="disassembly"></pre>
+<p id="isaNote"></p>
+<p class="small">在包含这些指令的可执行文件上运行 <code>cuobjdump --dump-sass</code> 可复查。编译器生成了目标指令，只能证明代码路径存在。要知道实际选中了哪条路径、发出了多少指令，还需要设备上的 profiler。</p>
+</details>
+<details><summary>手算一下，lane 13 负责哪些元素？</summary>
+<p>将线程号 ℓ 分成 g = ⌊ℓ / 4⌋ 和 t = ℓ mod 4。输出有两行 g、g + 8 和两列 2t、2t + 1。ℓ = 13 时是第 3、11 行的第 2、3 列，均从 0 开始。A 和 B 的寄存器映射不同，见 <a href="../tests/mma_cpu.cpp">覆盖测试</a>。这套索引用于显式 MMA 指令，WMMA fragment 的内部顺序由实现决定。</p>
+</details>
+</section>
+
+<section id="flow"><div class="eyebrow">02 &nbsp; DECODER</div><h2>跟随一个 token 走完前向</h2>
+<p class="lede">以两层、隐藏维 128 的因果解码器为例。B 是批量，S 是本次输入长度，L 是可见历史总长度。选择各步查看张量形状和代码入口。</p>
+<p class="small">从 <a href="../include/cuops/ops/decoder.h">公开接口</a> 进入 <a href="../src/decoder/decoder.cu">前向实现</a>，再沿各步找到具体 kernel。共享的 <a href="../include/cuops/primitives/reduction.cuh">归约</a>、<a href="../include/cuops/primitives/async_copy.cuh">异步复制</a> 和 <a href="../include/cuops/arch/mma.cuh">MMA 指令封装</a> 在编译对应算子时展开。</p>
+<div class="stepper"><div class="steps" id="steps"></div>
+<div class="explain" id="panel" aria-live="polite">
+<div class="eyebrow" id="stepId"></div><h3 id="stepName"></h3><div class="mono" id="shape"></div>
+<p id="stepDesc"></p><p class="note" id="stepHint"></p><div class="source"><a id="file"></a><a href="../src/decoder/decoder.cu">完整调用顺序 ↗</a></div>
+</div></div>
+<p class="foot">本例用合成权重验证算子。从 FP16 embedding 到 LM head 可连续运行。解码器默认输出所有位置的 logits，greedy 是独立的可选步骤。当前范围为单卡推理前向，未实现训练反向、分页缓存或跨卡通信。</p>
+</section>
+
+<section id="memory"><div class="eyebrow">03 &nbsp; ATTENTION</div><h2>哪一块显存会随长度平方增长？</h2>
+<p class="lede">固定 32 个 Query 头、每头 128 维、32 层。用下方计算器区分长期保存的 KV 与逐层可复用的分数矩阵。所有数据均为按形状推导的容量。</p>
+<div class="card">
+<div class="fields" id="memControls">
+<label>计算阶段<select id="phase"><option value="pre">Prefill · 整段</option><option value="dec">Decode · 单步</option></select></label>
+<label>批量 B<select id="batch"><option>1</option><option>4</option><option>16</option></select></label>
+<label>可见长度 L<select id="length"><option>128</option><option>1024</option><option selected>4096</option><option>8192</option><option>32768</option><option>131072</option></select></label>
+<label>KV 头数<select id="kv"><option value="32">32 · MHA</option><option selected value="8">8 · GQA</option><option value="1">1 · MQA</option></select></label>
+</div>
+<div class="metrics">
+<div><small>全模型 KV · FP16</small><output id="cache"></output></div>
+<div><small>单层 scores · FP32</small><output id="scores"></output></div>
+<div><small>在线算法全局 scores</small><output>0 B</output></div>
+<div><small>每个 KV 头服务</small><output id="ratio"></output></div>
+</div>
+<div id="memoryHint"></div>
+<details><summary>展开计算公式</summary>
+<p>Cache = 2 × 32 × B × L × KV × 128 × 2 字节，开头的 2 对应 K 和 V。假设容量刚好等于 L。Scores = B × 32 × S × L × 4 字节，物化基线即使使用因果掩码也分配矩形缓冲区。Prefill 的 S=L，单步 decode 的 S=1。这里没有计入权重、激活、分配器和库工作区。</p></details>
+</div>
+<div class="two" style="margin-top:20px">
+<div class="card">
+<h3>在线 softmax 如何只读一遍分数</h3>
+<p>每处理一个分数 z 与向量 v，保存最大值 m、指数和 ℓ、加权分子 u。新的最大值使此前累加项整体缩放，最后一次性相除。</p>
+<pre>m′ = max(m, z)
+α  = exp(m − m′)    β = exp(z − m′)
+ℓ′ = α · ℓ + β
+u′ = α · u + β · v
+O  = u′ / ℓ′</pre>
+<p class="small">初始值为 (−∞, 0, 0)。本实现每个 warp 负责一行，单步且 L ≥ 128 时改为 8 个 warp 分担历史，再按最大值合并。它没有实现生产级 FlashAttention 的矩阵分块流水线。</p>
+</div>
+<div class="card">
+<h3>手动推进一次归约</h3><div class="small">三个 (分数，值) 对，值用标量演示。</div>
+<div class="chips" id="onlineChips"></div>
+<div class="metrics" id="state"><div><small>最大值 m</small><output></output></div><div><small>指数和 ℓ</small><output></output></div><div><small>输出 u / ℓ</small><output></output></div></div>
+<div class="pillset"><button id="next" aria-pressed="true">读入下一项</button><button id="reset">重置</button></div>
+<p class="small" id="trace"></p>
+<div class="source"><a href="../src/attention/attention.cu">online_kernel</a><a href="../include/cuops/attention_ref.hpp">CPU 双精度对照</a></div>
+</div>
+</div>
+</section>
+<section id="quant"><div class="eyebrow">04 &nbsp; NUMERICS</div><h2>4 bit 权重实际占多少空间？</h2>
+<p class="lede">在同一组两层解码器权重上，改变 K 方向的分组大小 G。缩放值越密，通常能更精细地描述局部范围，也会增加元数据开销。切换分组，观察误差与存储的关系。</p>
+<div class="card">
+<div class="line"><h3>本地 CPU 量化实验</h3><div class="pillset" id="group" aria-label="量化分组"><button>16</button><button aria-pressed="true">32</button><button>64</button><button>128</button></div></div>
+<p class="small">每组一个 FP32 scale。横条按同一 13% 刻度展示 logits 相对 L2 误差，越短越好。</p>
+<div id="errChart" class="chart"></div>
+<div class="table"><table><thead><tr><th>格式</th><th>编码载荷</th><th>缩放开销</th><th>压缩倍数</th><th>Top-1 改变</th></tr></thead>
+<tbody id="studyRows"></tbody></table></div>
+<p id="bits"></p>
+<p class="small">固定种子 17，129 个 token，H = 4，KV = 2，D = 32，FFN = 256，词表 512。将所有投影权重离线量化再反量化，CPU 用 FP32 中间张量与原权重对照。压缩倍数只统计投影和 LM head。Top-1 改变是输出索引不同的位置数，不代表语言任务准确率。</p>
+<div class="source"><a href="../benchmark/quant_study.csv">16 组原始数据</a><a href="../benchmark/quant_study.cpp">实验源码</a><a href="../include/cuops/quant_ref.hpp">标量编码器</a></div>
+</div>
+<div class="two" style="margin-top:20px">
+<div class="card"><h3>权重压缩与计算精度</h3>
+<p><b>W4A16</b> 的 W 表示权重，A 表示激活。INT4 取对称范围 −7 到 7，scale = max|w| / 7，全零组取 1。偶数列在低半字节，奇数列在高半字节，行尾独立补齐。</p>
+<p>例如一组 [−7, 2, 0, 7] 的缩放为 1，二补码打包后得到 <code>0x29 0x70</code>。GPU 每个线程写一个字节，因此即使两个半字节属于不同分组也不会争写。</p>
+<p>通用融合内核在寄存器里还原 FP16 权重，FP32 累加。W8A8 则可用 <code>__dp4a</code> 做四对整数乘加，每组完成后再乘两边的 scale。分组缩放一般不能直接移到整个 K 循环之外。</p>
+</div>
+<div class="card"><h3>Blackwell 的原生 FP4 路径</h3>
+<p>E2M1 的非负值为 0、0.5、1、1.5、2、3、4、6。通用实验用浮点缩放保存权重。独立的 <code>sm_120a</code> 实验将两边的输入都编码成 E2M1，每 16 个值共享一个 UE4M3 缩放字节。</p>
+<p>沿 K 每步取 64 个值，四个缩放字节打成一个 32 位寄存器，交给 <code>mma.sync ... scale_vec::4X</code>。块缩放由指令处理，累加器是 FP32。全局缩放固定为 1，采用紧凑教学布局。这里没有实现完整的 NVFP4 训练配方。</p>
+<div class="source"><a href="../include/cuops/fp4_layout.hpp">缩放与布局</a><a href="../benchmark/fp4_sm120a.cu">三路对照</a><a href="https://github.com/NVIDIA/cutlass/blob/v4.2.1/include/cute/atom/mma_traits_sm120.hpp#L136-L163">CUTLASS 布局</a></div>
+</div>
+</div></section>
+
+<section id="fuse"><div class="eyebrow">05 &nbsp; FUSION</div><h2>先圈定起点和终点，再比较融合</h2>
+<p class="lede">输入已量化吗？下游是否还需要残差？两条路径的输出布局一致吗？逐一回答后，才知道一次加速究竟省下了什么。</p>
+<div class="table"><table>
+<thead><tr><th>实验</th><th>拆分路径</th><th>融合路径</th><th>主要观察项</th></tr></thead>
+<tbody>
+<tr><td><a href="../benchmark/linear.cu">QKV</a></td><td>3 次 GEMM，跨步写回</td><td>拼接权重，1 次 GEMM</td><td>均输出 [M,Q|K|V]，未计下游拆分</td></tr>
+<tr><td>Bias + GELU</td><td>WMMA 后写回再读</td><td>在 epilogue 做偏置和激活</td><td>中间舍入与寄存器压力</td></tr>
+<tr><td><a href="../benchmark/attention.cu">RoPE + KV</a></td><td>旋转 Q/K，再写缓存</td><td>旋转后直接写 K，同时复制 V</td><td>是否省下临时 K 的读写</td></tr>
+<tr><td>Attention</td><td>QKᵀ、softmax、PV</td><td>在线更新三元组</td><td>显存容量、指数运算与并行度</td></tr>
+<tr><td><a href="../benchmark/pointwise.cu">Add + RMS</a></td><td>加法后重新读残差</td><td>加法同时累计平方和</td><td>两个输出都要保留，归一化仍读取残差</td></tr>
+<tr><td>SwiGLU</td><td>SiLU，再乘 up</td><td>一次逐元素计算</td><td>省去一个临时张量及其中间舍入</td></tr>
+<tr><td><a href="../benchmark/quant.cu">权重解码</a></td><td>还原完整 W 后调 cuBLAS</td><td>warp 内解码并点积</td><td>M=1 和 M=64 的重用差异</td></tr>
+<tr><td><a href="../benchmark/decoder.cu">解码器</a></td><td>逐步发射独立 kernel</td><td>融合版、融合版 Graph 回放</td><td>同一前缀长度下的提交开销</td></tr>
+</tbody></table></div>
+<div class="two">
+<div class="card"><h3>沿 CUTLASS 的层次读 GEMM</h3>
+<p>全局矩阵 → CTA 64 × 64 × 32 → 四个 warp 各管 32 × 32 → 每个 warp 用四个 16 × 16 的 WMMA 累加片段。A、B 分别有两块共享内存缓冲区。计算当前块时，用异步复制预取下一块。</p>
+<p>每行按 40 个 half 分配，包含 8 个 padding。两种操作数的双缓冲共 20 KiB，写回暂存又用 4 KiB。可试着去掉 padding，比对共享内存冲突与实际耗时。</p>
+<p class="small">异步复制等待只约束当前线程的提交组。跨 warp 使用共享内存前还需 CTA 屏障。行首未对齐或 K 不是 8 的倍数时，本例走标量搬运。</p>
+<div class="source"><a href="../src/gemm/wmma.cu">projection</a><a href="https://docs.nvidia.com/cutlass/latest/media/docs/cpp/efficient_gemm.html">Efficient GEMM</a></div></div>
+<div class="card"><h3>沿 fuse 的调用边界读模型</h3>
+<p><a href="https://github.com/CyberSecurityErial/fuse/blob/main/benchmarks/sm103/ATTENTION_FUSION.md">fuse 的 SM103 注意力实验</a>把 Q/K 的位置变换放在 QKV 投影之后，把残差与整行 RMSNorm 放在 O 投影之后。前者依赖 token 的绝对位置，后者需要整行隐藏维的统计量。</p>
+<p>在本项目里，缓存写入使用 <code>offset + token</code>。MLP 还会用到未归一化的残差，所以融合内核把残差和归一化结果都写出。改变融合边界时，要检查两份输出。</p>
+<p class="note">这里只复现单卡上的计算边界。fuse 中的跨卡 All-to-All、专家路由、SM103 调度和历史吞吐均未移植。对照时不要混用两边的计时数据。</p>
+</div></div>
+</section>
+
+<section id="lab"><div class="eyebrow">06 &nbsp; EXPERIMENTS</div><h2>从正确性检查到时间线</h2>
+<p class="lede">本地已完成 CPU 检查和 CUDA 12.8 离线构建。没有目标卡实测数据。以下命令从仓库根目录执行，GPU 预设随顶部选择切换。</p>
+<div class="two">
+<div class="card"><h3>只有 CPU 时</h3><pre>cmake --preset cpu
+cmake --build build/cpu -j 4
+ctest --test-dir build/cpu --output-on-failure
+build/cpu/benchmark/study_quant</pre>
+<p>先修改 <a href="../tests/decoder_cpu.cpp">decoder_cpu.cpp</a> 中的第一个 token。检查第二个位置的 logits 是否依赖历史，以及另一条 batch 是否保持独立。</p>
+</div>
+<div class="card"><h3 id="runTitle">目标 GPU</h3><pre id="commands"></pre>
+<p>第一遍验证短形状。第二遍同时跑完整形状并记录中位数。若要加入 CUTLASS，请设置 <code>CUTLASS_ROOT</code> 指向源码根目录。</p>
+<div class="source"><a href="../benchmark/README.md">实验说明</a><a href="../benchmark/run.sh">运行脚本</a></div></div>
+</div>
+<div class="card" style="margin-top:20px">
+<div class="line"><h3>读取实测结果</h3><label class="file">选择 all.csv<input id="upload" type="file" accept=".csv,text/csv"></label></div>
+<p id="csvStatus" role="status" class="small">直接加载 benchmark/results/ 下的一次运行。文件仅在本地浏览器中解析，不会上传。</p>
+<div id="result" class="result" hidden>
+<div class="fields"><label>算子<select id="op"></select></label><label>形状<select id="size"></select></label><label>基线<select id="base"></select></label></div>
+<div class="chart" id="latency"></div>
+<div class="table"><table><thead><tr><th>实现</th><th>中位数 μs</th><th>P90 μs</th><th>基线耗时 / 本项耗时</th></tr></thead><tbody id="timings"></tbody></table></div>
+<p class="small">横条为中位耗时。越短越快。不同精度或量化边界的比值仅描述耗时，不能替代同精度的融合对照。</p>
+</div>
+</div>
+<h3 style="margin-top:30px">复查一次可疑的加速</h3>
+<ol>
+<li><b>看校验日志。</b> 同一算子、形状、输入格式和缓存长度才有可比性。量化路径先验证解码后的数值，再单独统计相对原始权重的误差。</li>
+<li><b>读 CUDA Event。</b> 每个样本计时多次调用，除以次数，再对样本均值取分位数。默认 5 次预热，每组 20 次，共 7 组。默认的 P90 是最大样本，正式对照建议至少 21 组。事件区间也可能包含主机供给不及时产生的空隙。</li>
+<li><b>看 Nsight Systems。</b> 先找 kernel 之间的间隙，再检查 Graph 是否缩短了间隙。图捕获与实例化在计时外。固定指针和前缀的回放只覆盖同一步，不代表生成完整序列的端到端延迟。</li>
+<li><b>看 Nsight Compute。</b> 对同一形状比较读写量、寄存器、共享内存冲突、Tensor Core 指令和驻留情况。先确认瓶颈，再一次只改一个参数。分析器的重放会扰动时间，单独收集性能数据。</li>
+</ol>
+<pre id="profiler"></pre>
+<details><summary>自测 · 为什么权重少了，prefill 仍可能变慢？</summary><p>压缩能减少权重读流量，但逐点解码有成本。M 增大后，同一份权重可供许多 token 重用，cuBLAS 的分块 GEMM 可能比每个输出一个 warp 的逐点解码更划算。分别比较相同 K、N、G 下的 M=1 和 M=64，核对计时是否包含反量化。</p></details>
+<details><summary>自测 · 为什么 SM80 的 PTX 在新卡上 JIT 后仍可能跳过 FP8？</summary><p>条件编译在生成 PTX 时已经根据虚拟架构移除了 FP8 分支。驱动不会凭空恢复那段源码。检查 <code>cudaFuncGetAttributes</code> 返回的 PTX 和二进制架构，以及 <code>cuobjdump --list-elf</code> 列出的实际映像。</p></details>
+</section>
+</main>
+<footer class="wrap"><div class="eyebrow">REFERENCE DESK</div>
+<a href="https://developer.nvidia.com/cuda-gpus">CUDA GPU 列表</a>
+<a href="https://docs.nvidia.com/cuda/archive/12.8.0/parallel-thread-execution/index.html">PTX ISA 8.7</a>
+<a href="https://docs.nvidia.com/cuda/archive/12.8.0/cublas/index.html#gemm-algorithms-numerical-behavior">cuBLAS 数值行为</a>
+<a href="https://github.com/NVIDIA/cutlass/tree/v4.2.1">CUTLASS 4.2.1</a>
+<a href="https://github.com/CyberSecurityErial/fuse">CyberSecurityErial/fuse</a>
+<a href="../README.md">仓库说明</a><a href="#top">返回顶部 ↑</a>
+<p>cuOps · 离线学习页。交互和内置数据无需网络，源码链接使用仓库相对路径。</p>
+</footer>
+<script id="data" type="text/plain">
+format,group,payload_bytes,scale_bytes,fp16_weight_ratio,logits_relative_l2,top1_changes,tokens
+INT8,16,360448,90112,1.600000,0.00375000,1,129
+INT8,32,360448,45056,1.777778,0.00380212,0,129
+INT8,64,360448,22528,1.882353,0.00374145,0,129
+INT8,128,360448,11264,1.939394,0.00382127,0,129
+INT4,16,180224,90112,2.666667,0.07289368,24,129
+INT4,32,180224,45056,3.200000,0.07668868,21,129
+INT4,64,180224,22528,3.555556,0.07805899,20,129
+INT4,128,180224,11264,3.764706,0.07888397,18,129
+E4M3,16,360448,90112,1.600000,0.02609905,6,129
+E4M3,32,360448,45056,1.777778,0.02735185,5,129
+E4M3,64,360448,22528,1.882353,0.02781789,6,129
+E4M3,128,360448,11264,1.939394,0.02814600,6,129
+E2M1,16,180224,90112,2.666667,0.11340417,25,129
+E2M1,32,180224,45056,3.200000,0.11891005,28,129
+E2M1,64,180224,22528,3.555556,0.12133804,32,129
+E2M1,128,180224,11264,3.764706,0.12292938,25,129
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const set=(id,value)=>$(id).textContent=value;
+const choose=(root,btn)=>root.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
+function row(root,values){
+    const tr=el('tr','');
+    values.forEach(x=>tr.append(el('td',x)));
+    $(root).append(tr);
+}
+function bar(id,label,value,ratio){
+    const item=el('div',''),track=el('div',''),fill=el('div','');
+    item.className='datum';track.className='track';fill.className='fill';
+    fill.style.width=(ratio*100)+'%';track.append(fill);
+    item.append(el('span',label),track,el('span',value));$(id).append(item);
+}
+function diagram(){
+    const lane=Number($('lane').value),g=lane>>2,t=lane%4;
+    set('laneOut',String(lane).padStart(2,'0')+' / 31');
+    set('coords','C[{'+g+', '+(g+8)+'}, {'+2*t+', '+(2*t+1)+'}]');
+    const svg=$('matrix');
+    svg.replaceChildren();
+    function draw(tag,attrs,label=''){
+        const n=document.createElementNS(svg.namespaceURI,tag);
+        for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+        n.textContent=label;svg.append(n);
+    }
+    const label=(x,y,s)=>draw('text',{x,y,fill:'#a9cac7','font-size':11,'font-family':'monospace'},s);
+    const gold='#ffd084',x=18+33*t,y=42+20*g;
+    label(18,15,'WARP / 32 LANES');label(250,15,'C / 128 ELEMENTS');
+    for(const r of [g,g+8]){
+        const end=33+12*r;
+        draw('path',{d:'M'+(x+13)+' '+y+' H177 Q194 '+y+' 207 '+(y+end)/2+' T244 '+end+' H'+(257+38*t),fill:'none',stroke:gold,'stroke-width':1.5,'stroke-dasharray':'3 4'});
+    }
+    for(let i=0;i<32;i++){
+        const a=18+33*(i%4),b=42+20*Math.floor(i/4);
+        draw('rect',{x:a-1,y:b-8,width:27,height:16,rx:3,fill:i===lane?gold:'#225054'});
+        draw('text',{x:a+12,y:b+3.5,fill:i===lane?'#152a2b':'#c0ded9','text-anchor':'middle','font-family':'monospace','font-size':10},String(i).padStart(2,'0'));
+    }
+    for(let r=0;r<16;r++)for(let c=0;c<8;c++){
+        const owner=(r%8)*4+(c>>1);
+        draw('rect',{x:250+c*19,y:28+r*12,width:16,height:10,rx:1.5,fill:owner===lane?gold:owner>>2===g?'#66bb9f':Math.floor(c/2)%2?'#336665':'#2b5659'});
+    }
+    label(18,219,'g = '+g+'    t = '+t);
+}
+$('lane').oninput=diagram;diagram();
+function device(btn){
+    choose($('device'),btn);
+    const p=btn.dataset.preset,rtx=p==='pro6000',dir='build/'+p+'/benchmark/bench_';
+    set('instruction',rtx?'FP4 · m16n8k64':'INT8 · m16n8k32');
+    set('disassembly',rtx?'sm_120   QMMA.16832.F32.E4M3.E4M3\nsm_120a  OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X':'sm_80    LDGSTS.E.BYPASS.128\nsm_80    HMMA.16816.F32\nsm_80    IMMA.16832.S8.S8');
+    set('isaNote',rtx?'观察 K 从 32 增加到 64。FP4 路径的 SF 和 UE4M3.4X 对应额外的缩放因子操作数。两行来自不同实验程序。':'LDGSTS 对应异步搬运。HMMA 的 16816 表示 16 × 8 × 16，较大的 WMMA 逻辑片段可拆为多条底层矩阵指令。INT8 的 IMMA 一步沿 K 处理 32 项。');
+    set('archCaption',rtx?'Blackwell   /   SM120 + SM120a   /   CUDA 12.8+':'Ampere   /   SM80   /   CUDA 12.0+');
+    set('focusArch',rtx?'BLACKWELL / SM120a':'AMPERE / SM80');
+    set('focusTitle',rtx?'追踪四个缩放字节':'追踪共享内存双缓冲');
+    set('focusText',rtx?'先读原生 FP4 内核。一个 warp 在 K 方向一次处理 64 项，A 和 B 的每 16 个值有独立缩放。对照通用 E2M1 解码，找出缩放发生在指令内还是指令外。':'从 async_copy.cuh 的 stage_panel 开始。跟踪第 p 块的矩阵乘与第 p+1 块的异步复制，找出提交组、等待和全块同步的位置。再比较 INT8 MMA 与 DP4A。');
+    for(const r of $('comparison').rows)Array.from(r.cells).forEach((v,i)=>v.classList.toggle('hi',i===(rtx?1:2)));
+    set('runTitle',rtx?'RTX PRO 6000 · CUDA 12.8+':'A800 · CUDA 12.0+');
+    const cmd='benchmark/run.sh '+p;
+    set('commands',cmd+' --quick\n'+cmd+' --warmup 10 --repeats 50 --samples 21');
+    set('profiler','compute-sanitizer --tool memcheck '+dir+'decoder --quick\nnsys profile --trace=cuda,nvtx -o decode-'+p+' '+dir+'decoder --quick\nncu --set basic -k regex:projection '+dir+'linear --quick');
+}
+$('device').querySelectorAll('button').forEach(b=>b.onclick=()=>device(b));device($('device').firstElementChild);
+const steps=[
+['Embedding','查表与第一次 RMSNorm','[B,S] → [B·S,128]','每个 token id 选择词表的一行。RMSNorm 在每行上计算均方根倒数，乘以可学习的 γ。一个 CTA 用 256 个线程分担各列。','先在 warp 内做 shuffle 归约。每个 warp 只写一个部分和，随后所有 warp 读取这 8 个值，归约并广播。','src/pointwise/pointwise.cu'],
+['Q · K · V','把隐藏状态投影到三个空间','Q [B,S,4,32]   K,V [B,S,2,32]','输入按行连续，W 存成 [N,K]。cuBLAS 按列主序解释同一块内存，通过计算 Yᵀ = W Xᵀ 实现 Y = X Wᵀ。这里的 X、W 使用逻辑行主序形状。','解码器保留三个独立输出。bench_linear 另测三个跨步写回与一次打包 GEMM 的差异。','src/gemm/linear.cu'],
+['RoPE · KV','位置旋转和缓存写入','[B,S,2,32] → [B,capacity,2,32]','将 Q 和 K 的相邻维度两两旋转。对第 d、d+1 维，旋转角为 (offset + s) × θ^(−d / D)。V 只复制，不参与旋转。','本例使用相邻配对。加载采用前后半区配对的模型时需要转换布局。真实缓存批次步长由 capacity 决定。','src/attention/rope_kv.cu'],
+['Attention','一组 Query 共用一个 KV 头','[B,S,4,32] → [B·S,128]','这里 Q 头 0、1 使用 KV 头 0，Q 头 2、3 使用 KV 头 1。每个点积除以 √32，再做因果掩码、softmax 和加权求和。','分段 prefill 时，第 i 个 query 可见 L−S+i+1 个 key。若直接用 j≤i，已有的前缀会被错误遮盖。','src/attention/attention.cu'],
+['O · Residual','输出投影后保存两份结果','[B·S,128] → residual + normalized','O 投影混合各个注意力头。随后把结果加回 x，保留 FP16 残差，并用这份已经舍入的残差计算 RMSNorm。','单个大矩阵乘的不同 CTA 可能只拥有部分列。跨完整隐藏维的归约需要额外协调，所以本例从投影完成后开始融合。','src/pointwise/norm.cu'],
+['SwiGLU · FFN','门控前馈网络','128 → 256 × 2 → 256 → 128','gate 与 up 各自投影到中间维。计算 SiLU(gate) ⊙ up，其中 SiLU(z)=z/(1+exp(−z))，再由 down 投影回隐藏维。','gate 缓冲区可原地覆盖。Q 在注意力结束时已经不再使用，后续复用它存放两次投影产生的残差增量。','src/decoder/decoder.cu'],
+['Next layer','把下一次归一化提前','residual [B·S,128] → next layer','第二次残差相加与下一层的首个 RMSNorm 合并。最后一层使用 final_norm 权重。每层缓存互相独立，工作区在层间重复利用。','缓存逻辑顺序为 [层, K或V, B, 容量, KV头, D]。同一批样本使用相同的历史长度。','include/cuops/model.hpp'],
+['LM head','词表投影和可选的贪心选择','[B·S,128] → [B·S,512] → [B·S]','LM head 计算词表 logits。只需要最大项时可省去 softmax，因为 softmax 保持顺序。独立 greedy 算子遇到并列最大值时选择最小索引。','解码器实验比较整张 logits。单步解码的输入来自固定测试 token，便于与整段前向的相同位置作数值对照。','src/pointwise/pointwise.cu']
+];
+steps.forEach(([name,title,shape,desc,hint,src],i)=>{
+    const btn=el('button','');btn.append(el('span',String(i+1).padStart(2,'0')),name);
+    btn.firstChild.className='idx';$('steps').append(btn);
+    btn.onclick=()=>{
+        choose($('steps'),btn);
+        set('stepId','STEP 0'+(i+1)+' / 08');set('stepName',title);set('shape',shape);
+        set('stepDesc',desc);set('stepHint',hint);set('file',src+' ↗');
+        $('file').href='../'+src;
+    };
+});$('steps').firstChild.click();
+function bytes(n){
+    const exp=Math.max(0,Math.min(4,Math.floor(Math.log2(n)/10)));
+    return +(n/1024**exp).toFixed(2)+' '+['B','KiB','MiB','GiB','TiB'][exp];
+}
+function memory(){
+    const B=+$('batch').value,L=+$('length').value,K=+$('kv').value,S=$('phase').value==='pre'?L:1;
+    set('cache',bytes(2*32*B*L*K*128*2));set('scores',bytes(B*32*S*L*4));
+    set('ratio',32/K+' Q heads');
+    set('memoryHint',S===1?'单步只新增一个 query。长度翻倍会让已存 KV 和本步的分数数量都翻倍。降低 KV 头数能减少缓存，分数仍按 Query 头计算。':'整段 prefill 中 S=L。长度翻倍时，KV 线性增长，物化分数矩阵扩大到四倍。在线算法省去全局矩阵，仍需要计算所有可见的点积。');
+}
+$('memControls').onchange=memory;memory();
+const pairs=[[2,3],[5,-1],[1,4]];
+let count=0;
+function online(){
+    let m=-Infinity,l=0,u=0,alpha=0;
+    $('onlineChips').replaceChildren();
+    pairs.forEach(([z,v],i)=>{
+        const chip=el('span','('+z+', '+v+')');chip.className='chip'+(i<count?' on':'');$('onlineChips').append(chip);
+        if(i>=count)return;
+        const next=Math.max(m,z),beta=Math.exp(z-next);alpha=Math.exp(m-next);
+        l=l*alpha+beta;u=u*alpha+beta*v;m=next;
+    });
+    $('state').querySelectorAll('output').forEach((o,i)=>o.textContent=[count?m:'−∞',l.toFixed(4),count?(u/l).toFixed(4):'—'][i]);
+    set('trace',count?'已读 '+count+' / 3，本步旧值缩放 α = '+alpha.toFixed(4)+'，新分子 u = '+u.toFixed(4)+'。':'先读第一项，随后观察分数 5 如何改变之前的累计值。');
+    $('next').disabled=count===pairs.length;
+}
+$('next').onclick=()=>{count++;online()};$('reset').onclick=()=>{count=0;online()};online();
+const study=$('data').textContent.trim().split('\n').slice(1).map(v=>v.split(','));
+function group(btn){
+    choose($('group'),btn);const g=+btn.textContent;
+    $('errChart').replaceChildren();$('studyRows').replaceChildren();
+    for(const [fmt,size,payload,scales,ratio,err,diff,tokens] of study){
+        if(+size!==g)continue;
+        bar('errChart',fmt,(err*100).toFixed(3)+'%',err/.13);
+        row('studyRows',[fmt,bytes(+payload),bytes(+scales),Number(ratio).toFixed(2)+'×',diff+' / '+tokens]);
+    }
+    set('bits','G = '+g+' 时，4 bit 载荷加上每个值分摊的 32 / '+g+' bit 缩放，共 '+(4+32/g)+' bit / 权重，压缩倍数为 16 / '+(4+32/g)+' ≈ '+(16/(4+32/g)).toFixed(2)+'×。本例各行均能整除分组。');
+}
+$('group').querySelectorAll('button').forEach(b=>b.onclick=()=>group(b));group($('group').children[1]);
+// Read only the flat, unquoted CSV schema produced by benchmark/bench.cuh.
+// Render every field with textContent. Never send uploaded files over the network.
+let records=[];
+function options(id,values){
+    $(id).replaceChildren(...Array.from(new Set(values),v=>new Option(v,v)));
+}
+function display(){
+    const selected=records.filter(r=>r.op===$('op').value&&r.shape===$('size').value);
+    const baseline=selected.find(r=>r.variant===$('base').value);
+    const max=Math.max(...selected.map(r=>r.median));
+    $('latency').replaceChildren();$('timings').replaceChildren();
+    selected.forEach(r=>{
+        bar('latency',r.variant,r.median.toFixed(3)+' μs',r.median/max);
+        row('timings',[r.variant,r.median.toFixed(5),r.p90.toFixed(5),(baseline.median/r.median).toFixed(3)+'×']);
+    });
+}
+function selectShape(){
+    options('base',records.filter(r=>r.op===$('op').value&&r.shape===$('size').value).map(r=>r.variant));
+    display();
+}
+function selectOp(){
+    options('size',records.filter(r=>r.op===$('op').value).map(r=>r.shape));selectShape();
+}
+$('op').onchange=selectOp;$('size').onchange=selectShape;$('base').onchange=display;
+$('upload').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    $('result').hidden=true;
+    try{
+        if(file.size>4*1024*1024)throw Error('文件过大，请选择单次运行的结果。');
+        const lines=(await file.text()).trim().split(/\r?\n/);
+        if(lines.shift()!=='gpu,sm,runtime,driver,op,variant,shape,warmup,repeats,samples,min_us,median_us,p90_us'||!lines.length)
+            throw Error('需要本项目 GPU benchmark 输出的 CSV，且至少有一条记录。');
+        const keys=new Set(),runs=new Set();
+        records=lines.map((line,i)=>{
+            const a=line.split(',');
+            if(a.length!==13||a.some(v=>!v.trim())||
+                [1,2,3,7,8,9].some(j=>!Number.isSafeInteger(+a[j])||+a[j]<1)||
+                [10,11,12].some(j=>!Number.isFinite(+a[j])||+a[j]<=0)||+a[10]>+a[11]||+a[11]>+a[12])
+                throw Error('第 '+(i+2)+' 行字段或时间无效。');
+            const key=a.slice(4,7).join(',');
+            if(keys.has(key))throw Error('重复数据，请一次只载入一个 all.csv。');
+            keys.add(key);runs.add([...a.slice(0,4),...a.slice(7,10)].join(','));
+            return {op:a[4],variant:a[5],shape:a[6],median:+a[11],p90:+a[12]};
+        });
+        if(runs.size!==1)throw Error('设备、软件版本或采样设置不一致，请拆分运行。');
+        const [gpu,sm,rt,driver,warm,repeats,samples]=Array.from(runs)[0].split(',');
+        set('csvStatus',gpu+' · SM'+sm+' · runtime '+rt+' / driver '+driver+' · '+records.length+
+            ' 条记录 · '+warm+' 次预热，'+samples+' 组 × '+repeats+' 次'+(+samples<10?'。样本较少，仅供检查。':''));
+        options('op',records.map(r=>r.op));selectOp();$('result').hidden=false;
+    }catch(err){set('csvStatus',err.message)}
+    finally{e.target.value=''}
+};
+const links=Array.from(document.querySelectorAll('nav a'));
+function nav(){
+    const current=links.filter(a=>document.querySelector(a.hash).getBoundingClientRect().top<=130).pop();
+    links.forEach(a=>a.classList.toggle('active',a===current));
+}
+window.addEventListener('scroll',nav,{passive:true});nav();
+</script>
+</body>
+</html>
