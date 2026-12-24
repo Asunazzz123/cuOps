@@ -101,4 +101,21 @@ build/cpu/benchmark/study_quant > /tmp/cuops-study.csv
 | mma | SM120 | `QMMA.16832.F32.E4M3.E4M3` |
 | fp4_sm120a | SM120a | `OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X` |
 
-没有 NVIDIA GPU 参与本次验证，尚无 GPU 数值对照、Compute Sanitizer、CUDA Graph 回放或真实延迟结果。离线反汇编不说明实际发射数量、硬件利用率或加速比。
+以上仅为离线构建与反汇编结果，无法据此判断实际发射数量或硬件利用率。
+
+## PRO 6000 实测记录
+
+2026-12-24 在 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120）上串行运行三轮完整测试。源码为 `0eb62f1`，驱动 580.82.09，CUDA 13.0.88，GCC 11.4.0，CMake 3.31.6，CUTLASS 4.2.1。
+
+```sh
+# CUTLASS_ROOT 指向本地 CUTLASS 4.2.1 源码根目录
+export CUTLASS_ROOT=/path/to/cutlass-4.2.1
+for run in 1 2 3; do
+    CUDA_VISIBLE_DEVICES=0 benchmark/run.sh pro6000 --warmup 10 --repeats 50 --samples 21 || break
+done
+```
+
+- 每轮 CPU 测试 7/7 通过，GPU 数值检查 340 项通过、0 项失败。单独运行的 Compute Sanitizer memcheck 覆盖 7 个程序，均报告 0 个错误。
+- 每轮 `all.csv` 有 252 行数据。按 `op, variant, shape` 匹配三轮，取各轮 `median_us` 的中位数作为[主页](../README.md#attention-性能对比)延迟。[汇总表](../docs/asset/pro6000/three_run_stats.csv) 的 `run_spread_pct` 为三轮中位数的极差除以其中位数再乘 100，`median_of_run_p90_us` 为三个 P90 的中位数。
+- Nsight Systems 2025.3.1 采集了 7 个程序。[Attention 时间线数据](../docs/asset/attention/trace.csv) 通过 CUDA Runtime 的 correlation ID 匹配 NVTX `timed` 范围内发射的 GPU kernel。每次分步调用包含连续三个 kernel，Online 包含一个。每次跨度为最后一个 kernel 的 `end_ns` 减去首个的 `start_ns`。
+- Nsight Compute 的 7 次采集均返回 `ERR_NVGPUCTRPERM`，没有可用的硬件计数器数据，无法从本次记录判断带宽利用率或占用率。
