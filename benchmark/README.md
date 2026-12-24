@@ -42,7 +42,7 @@ build/pro6000/benchmark/bench_quant --samples 21 > quant.csv
 
 ## 对照实验
 
-当前 `bench_attention` 还会比较独立 Warp 与 Block Online Softmax，测试自定义 GEMM 和 cuBLAS，并在 KV 长度为 128、256、2048、4096 时测试融合掩码、Softmax 和类型转换。单 token 时增加 GQA Flash-Decoding，多段时另测单段对照。`bench_decoder` 单步增加 `gqa_flash` 和 `gqa_flash_graph`。下方历史 PRO 6000 记录中的 252 项仅适用于旧版本。
+当前 `bench_attention` 还会比较独立 Warp 与 Block Online Softmax，测试自定义 GEMM 和 cuBLAS，并在 KV 长度为 128、256、2048、4096 时测试融合掩码、Softmax 和类型转换。单 token 时增加 GQA Flash-Decoding，多段时另测单段对照。`bench_decoder` 单步增加 `gqa_flash` 和 `gqa_flash_graph`。
 
 | 程序 | 控制变量与输入 | 计时边界 |
 |---|---|---|
@@ -110,7 +110,7 @@ build/cpu/benchmark/study_quant > /tmp/cuops-study.csv
 
 ## PRO 6000 实测记录
 
-2026-12-24 在 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120）上串行运行三轮完整测试。源码为 `0eb62f1`，驱动 580.82.09，CUDA 13.0.88，GCC 11.4.0，CMake 3.31.6，CUTLASS 4.2.1。
+2026-12-24 在 NVIDIA RTX PRO 6000 Blackwell Server Edition（SM120）上串行运行三轮完整测试。源码为 `68cf425`，驱动 590.44.01，CUDA 13.0.88，GCC 11.4.0，CMake 3.31.6，CUTLASS 4.2.1，yaml-cpp 0.8.0。Release 构建，通用算子使用 SM120，原生块缩放 FP4 单独使用 SM120a。
 
 ```sh
 # CUTLASS_ROOT 指向本地 CUTLASS 4.2.1 源码根目录
@@ -120,7 +120,12 @@ for run in 1 2 3; do
 done
 ```
 
-- 每轮 CPU 测试 7/7 通过，GPU 数值检查 340 项通过、0 项失败。单独运行的 Compute Sanitizer memcheck 覆盖 7 个程序，均报告 0 个错误。
-- 每轮 `all.csv` 有 252 行数据。按 `op, variant, shape` 匹配三轮，取各轮 `median_us` 的中位数作为[主页](../README.md#attention-性能对比)延迟。[汇总表](../docs/asset/pro6000/three_run_stats.csv) 的 `run_spread_pct` 为三轮中位数的极差除以其中位数再乘 100，`median_of_run_p90_us` 为三个 P90 的中位数。
-- Nsight Systems 2025.3.1 采集了 7 个程序。[Attention 时间线数据](../docs/asset/attention/trace.csv) 通过 CUDA Runtime 的 correlation ID 匹配 NVTX `timed` 范围内发射的 GPU kernel。每次分步调用包含连续三个 kernel，Online 包含一个。每次跨度为最后一个 kernel 的 `end_ns` 减去首个的 `start_ns`。
-- Nsight Compute 的 7 次采集均返回 `ERR_NVGPUCTRPERM`，没有可用的硬件计数器数据，无法从本次记录判断带宽利用率或占用率。
+- **正确性**　CTest 的 9 项 CPU 和 11 项 GPU 测试全部通过。每轮 444 项数值检查通过，0 项失败。另用 Compute Sanitizer memcheck 检查 7 个程序，均为 0 个错误。memcheck 使用 quick 输入，Attention 额外载入 [attention_gemm.yaml](../tests/attention_gemm.yaml)。
+- **计时**　每轮 416 个条目，三轮共 1248 条。按 `op, variant, shape` 匹配，取各轮 `median_us` 的中位数作为[主页](../README.md#attention-性能对比)延迟。[汇总表](../docs/asset/pro6000/68cf425/three_run_stats.csv) 中 `run_spread_pct` 为三轮中位数的极差除以其中位数再乘 100，`median_of_run_p90_us` 为三个 P90 的中位数。
+- **设备配置覆盖**　独立构建将 `gemm_prefill_tile` 改为 32、`gemm_pv_split_min_length` 改为 2048、`softmax_threads` 和 `softmax_items` 改为 256 和 2、`flash_decode_splits` 固定为 8。Attention 124 项和 Decoder 80 项检查通过。两组长序列都按 8 段执行。此配置只验证正确性，正式计时使用默认配置。
+- **分析器**　Nsight Systems 2025.3.1 单独采集 7 个程序。[时间线数据](../docs/asset/pro6000/68cf425/trace.csv) 通过 CUDA Runtime 的 correlation ID 匹配 NVTX `timed` 内发射的 kernel。每条路径预热 1 次、计时 3 次，按首个 kernel 开始至最后一个结束的跨度选取中间一次。Nsight Compute 返回 `ERR_NVGPUCTRPERM`，未取得硬件计数器数据。
+- **环境记录**　正式测试前曾出现显存占用 0 MiB、GPU 利用率 100% 的读数，未确认独占性。GCC 在 [CPU 无效范围测试](../tests/attention_cpu.cpp#L61) 上给出拷贝越界警告，该用例预期在复制前抛出异常，测试通过。
+
+### 旧版对照 · `0eb62f1`
+
+同日较早的测试使用驱动 580.82.09，每轮 CPU 7/7 通过、GPU 数值检查 340 项通过，7 个程序的 memcheck 均为 0 个错误。[旧版计时表](../docs/asset/pro6000/three_run_stats.csv) 包含 252 组配置，其中 61 组轮间极差超过中位数的 5%。[旧版时间线](../docs/asset/attention/pipeline.svg)和[逐次发射数据](../docs/asset/attention/trace.csv)仅对比分步与 Online，未包含新增的融合 GEMM 和 GQA Flash-Decoding。

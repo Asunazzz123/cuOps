@@ -4,60 +4,85 @@
 
 ## PRO 6000 与 RTX 4060 的实验范围
 
-PRO 6000 测了从单个算子到两层 Decoder 的完整流程。4060 Laptop 留存的两批数据集中在 Attention，分别考察 GEMM 实现与融合、长序列解码的 KV 分段。三批实验都用 CUDA Event 计时，每轮预热 10 次，共跑 3 轮。
+**RTX PRO 6000 Blackwell Server Edition** 上，自定义融合 GEMM 在两组 Prefill 和 Decode 4096 中耗时最低。Decode 2048 则由 GQA Flash-Decoding 领先，计入最终归约后为 **16.41 μs**，相对同批 Online 加速 **7.58×**。
 
 | 实验与数据 | 主要对照 | 每轮组数 × 每组调用次数 |
 |---|---|---:|
-| [PRO 6000 · `0eb62f1`](docs/asset/pro6000/three_run_stats.csv) | 7 个程序、252 组配置，覆盖线性层、逐元素算子、Attention、量化、MMA、原生 FP4 和 Decoder 的 CUDA Graph 回放 | 21 × 50 |
-| [4060 · GEMM 专项 · `5fe13af`](https://github.com/Asunazzz123/cuOps/blob/5fe13af26a33844cc9191d9f3d68e3158e28a278/docs/asset/attention/timings.csv) | 4 种 Attention 形状，每种 8 条路径，比较分步、Online、原始与分块 GEMM，以及自定义 GEMM 和 cuBLAS 的分步与融合实现 | 15 × 50 |
-| [4060 · 解码专项 · `3c5d4db`](https://github.com/Asunazzz123/cuOps/blob/3c5d4dbe463d039936d3c16843e3b22932d97426/docs/asset/attention/flash_decode.csv) | 独立 FP32 Softmax 的 warp 与 block 实现，以及单 token GQA 的单段与跨线程块分段实现 | 11 × 30 |
+| [PRO 6000 · `68cf425`](docs/asset/pro6000/68cf425/three_run_stats.csv) | 7 个程序、416 组配置，覆盖 Attention、Softmax、线性层、逐元素算子、量化、MMA、原生 FP4 和两层 Decoder | 21 × 50 |
+| [4060 Laptop · GEMM 专项 · `5fe13af`](https://github.com/Asunazzz123/cuOps/blob/5fe13af26a33844cc9191d9f3d68e3158e28a278/docs/asset/attention/timings.csv) | 4 种 Attention 形状，每种 8 条路径，比较 GEMM 实现和中间算子融合 | 15 × 50 |
+| [4060 Laptop · 解码专项 · `3c5d4db`](https://github.com/Asunazzz123/cuOps/blob/3c5d4dbe463d039936d3c16843e3b22932d97426/docs/asset/attention/flash_decode.csv) | 独立 FP32 Softmax、单 token GQA 的单段与跨线程块分段实现 | 11 × 30 |
+
+各批均使用 CUDA Event，预热 10 次，每组取单次调用的平均耗时，每轮取组间中位数，再取三轮中位数。下表延迟均为 μs，加速比使用同卡、同批、同形状的数据。PRO 6000（SM120，CUDA 13.0）与 4060 Laptop（SM89，CUDA 12.9）的代码版本和采样配置不同，跨卡差异不能单独归因于硬件。
 
 ## Attention 性能对比
 
-在 **RTX PRO 6000 Blackwell Server Edition** 上，单 token Decode 改用 Online 后，KV 长度为 2048 和 4096 的两组都加速 **3.81×**。Prefill 的结果相反，保留中间分数的分步实现更快。RTX 4060 Laptop 的两组 Prefill 则都由 Online 领先。
+### PRO 6000
 
-下表为因果 Attention 延迟（μs），从 FP16 Q、K、V 计到输出，不含投影、RoPE 和 KV 写入。加速比按同一卡的分步耗时除以 Online 耗时计算，低于 1 表示 Online 更慢。场景中的数字为 KV 长度，Prefill 的查询长度与之相同，Decode 每次查询 1 个 token。
+因果 Attention 从已有的 FP16 Q、K、V 计到输出，包含分段归约，不含投影、RoPE 和 KV 写入。场景数字为 KV 长度，Prefill 的查询长度与之相同，Decode 每次查询 1 个 token。粗体为每行最低延迟，末列为 Online 耗时除以该值。
 
-| 场景 | B / H / KV / D | PRO 6000 分步 | PRO 6000 Online | 加速比 | 4060 分步 | 4060 Online | 加速比 |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Prefill 128 | 1 / 16 / 4 / 64 | **36.88** | 53.26 | 0.69× | 100.47 | **74.96** | 1.34× |
-| Prefill 256 | 1 / 8 / 2 / 128 | **75.81** | 112.66 | 0.67× | 242.77 | **213.36** | 1.14× |
-| Decode 2048 | 1 / 32 / 8 / 128 | 463.42 | **121.71** | 3.81× | 395.28 | **114.46** | 3.45× |
-| Decode 4096 | 8 / 16 / 4 / 128 | 917.20 | **240.59** | 3.81× | 1469.54 | **484.52** | 3.03× |
+| 场景 | B / H / KV / D | 分步 | Online | 自定义 GEMM | 自定义融合 | cuBLAS 融合 | GQA Flash | 相对 Online |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Prefill 128 | 1 / 16 / 4 / 64 | 36.89 | 55.28 | 18.45 | **10.88** | 11.90 | — | 5.08× |
+| Prefill 256 | 1 / 8 / 2 / 128 | 77.87 | 116.73 | 22.58 | **14.38** | 14.50 | — | 8.12× |
+| Decode 2048 | 1 / 32 / 8 / 128 | 474.26 | 124.41 | 26.65 | 20.49 | 17.45 | **16.41** | 7.58× |
+| Decode 4096 | 8 / 16 / 4 / 128 | 944.55 | 246.85 | 45.07 | **28.69** | 32.77 | 79.84 | 8.60× |
 
-每组取单次调用的平均耗时，每轮取组间中位数，再取三轮中位数。[4060 数据](docs/asset/attention/rtx4060.csv) 仅取 GEMM 专项中形状相同的 `materialized` 和 `online`。PRO 6000（SM120，CUDA 13.0）与 4060 Laptop（SM89，CUDA 12.9）的源码版本和采样配置不同，跨卡差异不能单独归因于硬件。
+- **Prefill 256**　8.12× 包含更换计算路径和融合两部分收益。固定自定义 GEMM 后，将掩码、Softmax 和 FP16 转换合并，延迟从 22.58 降至 14.38 μs，单看融合加速 **1.57×**。与 cuBLAS 融合仅差 0.12 μs。
+- **单 token Decode**　Online 在同一线程块内用 8 个 warp 分摊 KV。GQA Flash 让多个线程块分别计算 KV 片段，再合并结果。2048 用 16 段，4096 用 4 段。两组的 batch 和头数也不同，不能仅根据长度选择实现。
 
-### 4060 额外测了哪些优化
+### RTX 4060 Laptop 对照
 
-- **Prefill 的 GEMM 与融合**　Prefill 256 中，自定义 GEMM 将掩码、Softmax 和 FP16 转换合并后，完整 Attention 从 75.08 降至 41.35 μs。cuBLAS 同样融合后为 46.12 μs，两者三轮耗时范围有重叠。
-- **Decode 的 KV 分段**　两张卡共有的 Online 路径在一个线程块内用 8 个 warp 分摊一行。4060 解码专项的 GQA Flash-Decoding 让多个线程块分别处理 KV 片段，再用独立 kernel 合并。计入合并后，Decode 2048（16 段）从同批 Online 的 88.85 降至 26.58 μs（3.34×），Decode 4096（4 段）从 505.31 降至 381.88 μs（1.32×）。
-- **独立 Softmax**　将一行交给整个线程块处理，32 × 2048 和 128 × 4096 两组相对单 warp 分别加速 3.45× 和 6.28×。这两项只计 Softmax。
+同样四种形状下，4060 的两组 Prefill 都是 Online 快于分步，PRO 6000 则相反。两张卡的自定义融合路径在这两组 Prefill 中都快于 Online。
 
-当前代码已将上述三项优化纳入共享测试。下文的 PRO 6000 数据来自接入前的 `0eb62f1`，未测这三项。4060 的两份专项记录也没有对应的 Decoder 回放或原生 SM120a FP4 数据。
+| 4060 GEMM 专项 | [分步](docs/asset/attention/rtx4060.csv) | Online | 自定义 GEMM | 自定义融合 | cuBLAS 融合 |
+|---|---:|---:|---:|---:|---:|
+| Prefill 128 | 100.47 | 74.96 | 61.12 | 56.59 | 61.11 |
+| Prefill 256 | 242.77 | 213.36 | 75.08 | 41.35 | 46.12 |
+| Decode 2048 | 395.28 | 114.46 | 50.79 | 43.11 | 49.68 |
+| Decode 4096 | 1469.54 | 484.52 | 482.45 | 415.01 | 418.55 |
+
+4060 的解码专项独立计时，以下采用该批自己的 Online 基线。两张卡上，GQA 单段都慢于 Online，跨线程块分段后才取得加速。
+
+| 解码专项 | Online | GQA 单段 | GQA Flash | 相对 Online |
+|---|---:|---:|---:|---:|
+| PRO 6000 · 2048 | 124.41 | 152.95 | 16.41 | 7.58× |
+| 4060 · 2048 | 88.85 | 111.21 | 26.58 | 3.34× |
+| PRO 6000 · 4096 | 246.85 | 301.72 | 79.84 | 3.09× |
+| 4060 · 4096 | 505.31 | 554.19 | 381.88 | 1.32× |
 
 ### PRO 6000 上的 kernel 时间线
 
-![四组 Attention 的 Nsight Systems 时间线，每组上行为分步 QK、Softmax、PV，下行为 Online](docs/asset/attention/pipeline.svg)
+![PRO 6000 上四组 Attention 的真实 kernel 时间线，比较自定义 GEMM、两种融合路径和 GQA Flash](docs/asset/pro6000/68cf425/pipeline.svg)
 
-[分步实现](src/attention/attention.cu) 依次计算 QKᵀ、Softmax 和 PV。Decode 2048 中，单是 PV 就用了 **367.79 μs**。Online 让同一线程块内的 8 个 warp 分段处理 KV，再在共享内存中合并结果，整次调用用了 **120.58 μs**。Prefill 的 Online 每行只用一个 warp，虽然省去了分数矩阵和两次 kernel 发射，两组实测总耗时仍更长。
+- **看融合**　Prefill 中，Custom 的三个橙色 kernel 合并为 Custom fused 的一个 `masked_softmax_half`，整次调用由 5 次发射减少到 3 次。
+- **看归约**　Decode 4096 中，自定义融合路径将 PV 拆为 8 份，末尾的红色短条是 `finish_pv`。GQA Flash 的绿色与深灰色段分别是分段计算和最终合并。
 
-图中每行从首个 kernel 对齐，保留 kernel 之间的执行间隙。每组共用一个时间比例尺，组间独立缩放。右侧为 [Nsight Systems 三次调用](docs/asset/attention/trace.csv) 中跨度居中的一次。上表采用未开启分析器时的计时。
+图中每行从首个 kernel 对齐，保留执行间隙。每组独立缩放，组内共用比例尺。右侧标出 [Nsight Systems 三次调用](docs/asset/pro6000/68cf425/trace.csv) 中跨度居中的一次。性能对比以上方未开启分析器的计时为准。
+
+### 独立 FP32 Softmax
+
+[Block Online Softmax](src/attention/online_softmax.cu) 用整个线程块处理一行。下表只计 Softmax，加速比为 Warp 耗时除以 Block Online 耗时。
+
+| 行 × 列 | PRO 6000 Warp | Block Online | 加速比 | 4060 Warp | Block Online | 加速比 |
+|---|---:|---:|---:|---:|---:|---:|
+| 32 × 2048 | 30.76 | 6.17 | **4.98×** | 30.38 | 8.80 | 3.45× |
+| 128 × 4096 | 82.53 | 10.27 | **8.04×** | 89.98 | 14.34 | 6.28× |
 
 ## PRO 6000 的融合与 CUDA Graph
 
-两层 FP16 Decoder（B=1，H=4，KV=2，D=32，FFN=256，词表大小 512）从 embedding 计到全部 logits，包含 KV 写入，排除采样和建图。单位为 μs。
+两层 FP16 Decoder（B=1，H=4，KV=2，D=32，FFN=256，词表大小 512）从 embedding 计到全部 logits，包含 KV 写入，排除采样和建图。末列比较普通融合在启用 Graph 前后的耗时。
 
-| 场景 | 拆分 | 融合 | 融合 + Graph 回放 | 回放相对普通融合加速 |
-|---|---:|---:|---:|---:|
-| Prefill 128 | 167.94 | 180.31 | **136.63** | 1.32× |
-| Decode 1（已有 128 个 token） | 163.88 | 106.53 | **57.36** | 1.86× |
+| 场景 | 拆分 | 普通融合 | 普通融合 + Graph | GQA Flash | GQA Flash + Graph | 回放加速 |
+|---|---:|---:|---:|---:|---:|---:|
+| Prefill 128 | 172.13 | 184.45 | **140.55** | — | — | 1.31× |
+| Decode 1（前缀 128） | 172.08 | 106.57 | **59.00** | 123.00 | 77.22 | 1.81× |
 
-Prefill 单独融合后耗时上升，加入 Graph 回放后才快于拆分路径。单 token Decode 在两步中均有收益。这里重复写入同一 KV 位置，不能据此推算连续生成的吞吐量。
+短前缀 Decode 中，普通融合的 Graph 回放比 GQA Flash 回放快 18.22 μs。这里重复写入同一 KV 位置，不能据此推算连续生成的吞吐量。
 
-- **QKV 与 SwiGLU**　FP16 QKV（M=1，N=6144，K=4096）从三次 GEMM 的 24.63 μs 降至打包投影的 16.48 μs（1.49×）。SwiGLU（128 × 11008）从 12.31 μs 降至 6.17 μs（2.00×）。
-- **块缩放 FP4**　M=128、N=K=1024、每 16 个值共享一个 scale。原生 SM120a MMA 耗时 6.15 μs，相比每次解码两侧再调用 cuBLAS（16.38 μs）快 2.66×，与提前解码好的 FP16 cuBLAS（6.24 μs）接近。
+- **QKV 与 SwiGLU**　FP16 QKV（M=1，N=6144，K=4096）从三次 GEMM 的 24.63 μs 降至打包投影的 16.73 μs（1.47×）。SwiGLU（128 × 11008）从 12.29 μs 降至 6.17 μs（1.99×）。
+- **块缩放 FP4**　M=128、N=K=1024、每 16 个值共享一个 scale。原生 SM120a MMA 耗时 6.17 μs，相比每次解码两侧再调用 cuBLAS（16.59 μs）快 2.69×，与提前解码好的 FP16 cuBLAS（6.35 μs）接近。
 
-[完整计时表](docs/asset/pro6000/three_run_stats.csv) 包含 252 组配置的三轮结果，其中 61 组的轮间极差超过中位数的 5%。详见[测试环境、正确性与复现方法](benchmark/README.md#pro-6000-实测记录)
+[完整计时表](docs/asset/pro6000/68cf425/three_run_stats.csv) 中有 95/416 项的轮间极差超过中位数的 5%。[测试环境与复现方法](benchmark/README.md#pro-6000-实测记录)中保留了[旧版 252 项结果](docs/asset/pro6000/three_run_stats.csv)和对应时间线。
 
 ## 本地运行
 
