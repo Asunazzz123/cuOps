@@ -4,6 +4,12 @@ namespace cuops::kernels {
 inline constexpr int pointwise_threads = @pointwise_threads@;
 inline constexpr int quant_threads = @quant_threads@;
 inline constexpr int gemm_tile = @gemm_tile@;
+inline constexpr int gemm_prefill_tile = @gemm_prefill_tile@;
+inline constexpr int gemm_pv_split_min_length = @gemm_pv_split_min_length@;
+inline constexpr int softmax_threads = @softmax_threads@;
+inline constexpr int softmax_items = @softmax_items@;
+inline constexpr int flash_decode_splits = @flash_decode_splits@;
+inline constexpr int flash_decode_target_ctas = @flash_decode_target_ctas@;
 inline constexpr int mma_warps = @mma_warps@;
 inline constexpr int attention_warps = @attention_warps@;
 inline constexpr int attention_split_warps = @attention_split_warps@;

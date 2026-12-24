@@ -1,2 +1,5 @@
 cuda_architecture: 120
 cuda_toolkit_min_version: 12.8
+# Inherit common tuning until measured on SM120. Example per-device overrides:
+# softmax_threads: 256
+# flash_decode_target_ctas: 256

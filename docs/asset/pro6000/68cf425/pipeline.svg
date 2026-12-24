@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="568" viewBox="0 0 1000 568" font-family="Arial,sans-serif" fill="#1d3248" font-size="16">
+<rect width="1000" height="568" rx="14" fill="#f4f7fb"/>
+<text x="20" y="30" font-weight="700">RTX PRO 6000    /    Nsight Systems</text>
+<text x="899" y="30" font-weight="700">Span (µs)</text>
+<rect x="20.00" y="48" width="15.00" height="15" fill="#3368b4"/>
+<text x="42" y="61" font-weight="400">QKᵀ</text>
+<rect x="119.00" y="48" width="15.00" height="15" fill="#dc942c"/>
+<text x="141" y="61" font-weight="400">Mask / Softmax / Cast</text>
+<rect x="365.00" y="48" width="15.00" height="15" fill="#8061b3"/>
+<text x="387" y="61" font-weight="400">PV</text>
+<rect x="465.00" y="48" width="15.00" height="15" fill="#b44f72"/>
+<text x="487" y="61" font-weight="400">PV reduction</text>
+<rect x="655.00" y="48" width="15.00" height="15" fill="#008579"/>
+<text x="677" y="61" font-weight="400">GQA split</text>
+<rect x="830.00" y="48" width="15.00" height="15" fill="#445466"/>
+<text x="852" y="61" font-weight="400">GQA merge</text>
+<text x="20" y="104" font-weight="700">Prefill 128</text>
+<text x="145" y="104" font-weight="400">Custom</text>
+<text x="914" y="104" font-weight="400">17.95</text>
+<rect x="280.00" y="91" width="79.14" height="15" fill="#3368b4"/>
+<rect x="394.44" y="91" width="65.24" height="15" fill="#dc942c"/>
+<rect x="505.67" y="91" width="75.94" height="15" fill="#dc942c"/>
+<rect x="627.59" y="91" width="47.06" height="15" fill="#dc942c"/>
+<rect x="777.33" y="91" width="102.67" height="15" fill="#8061b3"/>
+<text x="145" y="133" font-weight="400">Custom fused</text>
+<text x="914" y="133" font-weight="400">11.42</text>
+<rect x="280.00" y="120" width="78.07" height="15" fill="#3368b4"/>
+<rect x="442.57" y="120" width="53.48" height="15" fill="#dc942c"/>
+<rect x="558.07" y="120" width="103.74" height="15" fill="#8061b3"/>
+<text x="145" y="162" font-weight="400">cuBLAS fused</text>
+<text x="914" y="162" font-weight="400">13.06</text>
+<rect x="280.00" y="149" width="81.28" height="15" fill="#3368b4"/>
+<rect x="390.16" y="149" width="54.55" height="15" fill="#dc942c"/>
+<rect x="634.01" y="149" width="82.35" height="15" fill="#8061b3"/>
+<text x="20" y="208" font-weight="700">Prefill 256</text>
+<text x="145" y="208" font-weight="400">Custom</text>
+<text x="914" y="208" font-weight="400">21.15</text>
+<rect x="280.00" y="195" width="97.13" height="15" fill="#3368b4"/>
+<rect x="397.10" y="195" width="55.37" height="15" fill="#dc942c"/>
+<rect x="512.38" y="195" width="88.05" height="15" fill="#dc942c"/>
+<rect x="628.56" y="195" width="56.28" height="15" fill="#dc942c"/>
+<rect x="744.75" y="195" width="135.25" height="15" fill="#8061b3"/>
+<text x="145" y="237" font-weight="400">Custom fused</text>
+<text x="914" y="237" font-weight="400">12.96</text>
+<rect x="280.00" y="224" width="97.13" height="15" fill="#3368b4"/>
+<rect x="398.00" y="224" width="52.65" height="15" fill="#dc942c"/>
+<rect x="512.38" y="224" width="135.25" height="15" fill="#8061b3"/>
+<text x="145" y="266" font-weight="400">cuBLAS fused</text>
+<text x="914" y="266" font-weight="400">14.85</text>
+<rect x="280.00" y="253" width="106.20" height="15" fill="#3368b4"/>
+<rect x="427.05" y="253" width="52.65" height="15" fill="#dc942c"/>
+<rect x="582.27" y="253" width="118.91" height="15" fill="#8061b3"/>
+<text x="20" y="312" font-weight="700">Decode 2048</text>
+<text x="145" y="312" font-weight="400">Custom</text>
+<text x="914" y="312" font-weight="400">26.46</text>
+<rect x="280.00" y="299" width="50.79" height="15" fill="#3368b4"/>
+<rect x="372.87" y="299" width="172.68" height="15" fill="#dc942c"/>
+<rect x="605.04" y="299" width="21.77" height="15" fill="#dc942c"/>
+<rect x="651.48" y="299" width="228.52" height="15" fill="#8061b3"/>
+<text x="145" y="341" font-weight="400">Custom fused</text>
+<text x="914" y="341" font-weight="400">18.27</text>
+<rect x="280.00" y="328" width="50.79" height="15" fill="#3368b4"/>
+<rect x="372.87" y="328" width="42.08" height="15" fill="#dc942c"/>
+<rect x="465.74" y="328" width="228.55" height="15" fill="#8061b3"/>
+<text x="145" y="370" font-weight="400">cuBLAS fused</text>
+<text x="914" y="370" font-weight="400">17.05</text>
+<rect x="280.00" y="357" width="69.65" height="15" fill="#3368b4"/>
+<rect x="373.59" y="357" width="42.08" height="15" fill="#dc942c"/>
+<rect x="491.86" y="357" width="174.83" height="15" fill="#8061b3"/>
+<text x="145" y="399" font-weight="400">GQA Flash</text>
+<text x="914" y="399" font-weight="400">14.14</text>
+<rect x="280.00" y="386" width="243.78" height="15" fill="#008579"/>
+<rect x="558.61" y="386" width="42.08" height="15" fill="#445466"/>
+<text x="20" y="445" font-weight="700">Decode 4096</text>
+<text x="145" y="445" font-weight="400">Custom</text>
+<text x="914" y="445" font-weight="400">44.00</text>
+<rect x="280.00" y="432" width="61.33" height="15" fill="#3368b4"/>
+<rect x="357.02" y="432" width="108.40" height="15" fill="#dc942c"/>
+<rect x="480.88" y="432" width="15.45" height="15" fill="#dc942c"/>
+<rect x="511.78" y="432" width="76.54" height="15" fill="#8061b3"/>
+<rect x="604.26" y="432" width="7.73" height="15" fill="#b44f72"/>
+<text x="145" y="474" font-weight="400">Custom fused</text>
+<text x="914" y="474" font-weight="400">27.62</text>
+<rect x="280.00" y="461" width="62.54" height="15" fill="#3368b4"/>
+<rect x="357.26" y="461" width="19.56" height="15" fill="#dc942c"/>
+<rect x="388.17" y="461" width="76.78" height="15" fill="#8061b3"/>
+<rect x="480.89" y="461" width="7.48" height="15" fill="#b44f72"/>
+<text x="145" y="503" font-weight="400">cuBLAS fused</text>
+<text x="914" y="503" font-weight="400">31.26</text>
+<rect x="280.00" y="490" width="76.54" height="15" fill="#3368b4"/>
+<rect x="372.72" y="490" width="19.32" height="15" fill="#dc942c"/>
+<rect x="403.62" y="490" width="112.27" height="15" fill="#8061b3"/>
+<text x="145" y="532" font-weight="400">GQA Flash</text>
+<text x="914" y="532" font-weight="400">79.52</text>
+<rect x="280.00" y="519" width="576.10" height="15" fill="#008579"/>
+<rect x="867.44" y="519" width="12.56" height="15" fill="#445466"/>
+</svg>

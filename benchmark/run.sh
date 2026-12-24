@@ -28,6 +28,7 @@ echo "Output directory: $out"
 } > "$out/config.txt"
 # Capture the exact input files, including overrides outside the repository.
 cp setting/kernels.yaml "$out/kernels.yaml"
+cp "$build/generated/cuops/kernels.hpp" "$out/kernels.hpp"
 for key in DEVICE RUNTIME; do
     path=$(sed -n "s/^CUOPS_${key}_CONFIG:FILEPATH=//p" "$build/CMakeCache.txt")
     cp -- "$path" "$out/$key.yaml"
@@ -59,4 +60,4 @@ if ((check_only)); then echo "Checks passed. Logs in $out"; exit 0; fi
 # Publish the combined table only after every correctness check has succeeded.
 awk 'NR==1 || FNR!=1' "$out"/*.csv > "$out/all.tmp"
 mv "$out/all.tmp" "$out/all.csv"
-echo "Load $out/all.csv in docs/transformer.html"
+echo "Results saved to $out/all.csv"

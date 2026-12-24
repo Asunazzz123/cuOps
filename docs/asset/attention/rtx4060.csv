@@ -1,0 +1,9 @@
+op,shape,variant,runs,median_us,min_run_us,max_run_us,p90_us
+attention,B=1 S=128 L=128 H=16 KV=4 D=64 capacity=128 causal=1,materialized,3,100.47488,97.9968,108.11392,139.91936
+attention,B=1 S=128 L=128 H=16 KV=4 D=64 capacity=128 causal=1,online,3,74.9568,73.8304,81.44896,103.424
+attention,B=1 S=256 L=256 H=8 KV=2 D=128 capacity=256 causal=1,materialized,3,242.76993,221.34784,243.69153,286.26944
+attention,B=1 S=256 L=256 H=8 KV=2 D=128 capacity=256 causal=1,online,3,213.36063,204.02176,214.01599,257.04449
+attention,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,materialized,3,395.28445,369.09058,403.55838,455.27039
+attention,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,online,3,114.46272,95.51936,121.30304,151.28513
+attention,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,materialized,3,1469.54236,1467.04395,1521.33643,1576.24316
+attention,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,online,3,484.51584,460.26752,485.19168,516.36224

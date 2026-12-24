@@ -1,4 +1,8 @@
 if(BUILD_TESTING)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/device-test")
+    add_test(NAME cpu_device_config COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tests/device_config.cmake")
+    set_tests_properties(cpu_device_config PROPERTIES LABELS cpu WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/device-test")
+
     add_executable(test_settings_cpu ${PROJECT_SOURCE_DIR}/tests/settings_cpu.cpp)
     target_link_libraries(test_settings_cpu PRIVATE cuops_yaml)
     add_test(NAME cpu_settings COMMAND test_settings_cpu)

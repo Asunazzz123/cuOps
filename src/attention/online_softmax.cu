@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/attention.h"
 #include "cuops/attention_shape.hpp"
 #include "cuops/primitives/online_softmax.cuh"
@@ -6,7 +7,7 @@
 
 namespace cuops::tf {
 namespace {
-constexpr int threads = 128, items = 4;
+constexpr int threads = kernels::softmax_threads, items = kernels::softmax_items;
 
 // One CTA per row, fixed storage even when the row spans many tiles.
 __global__ void block_online_softmax_kernel(const float* x, float* out, int cols) {

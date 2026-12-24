@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/attention.h"
 #include "cuops/attention_shape.hpp"
 #include "cuops/arch/mma.cuh"
@@ -163,10 +164,12 @@ int flash_decode_splits(int batch, int heads, int kv_heads, int kv_len) {
     attn_detail::rows(batch, 1, heads, 1);
     attn_detail::require(kv_heads > 0 && heads % kv_heads == 0 && kv_len > 0,
                          "invalid flash decode head grouping or length");
+    if constexpr (kernels::flash_decode_splits > 0)
+        return std::min(kernels::flash_decode_splits, kv_len);
     const int groups = batch*kv_heads*((heads/kv_heads-1)/heads_per_cta + 1);
-    // SM89 heuristic: aim for ~128 independent CTAs. More splits enlarge
+    // Target a device-specific CTA count. More splits enlarge
     // both the FP32 scratch and the merge without improving KV reuse.
-    const int budget = std::clamp(128 / groups, 1, max_splits);
+    const int budget = std::clamp(kernels::flash_decode_target_ctas / groups, 1, max_splits);
     return std::clamp(kv_len / tile, 1, budget);
 }
 
