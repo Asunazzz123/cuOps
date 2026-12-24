@@ -3,7 +3,7 @@ data/
 .claude/
 /build/
 /benchmark/results/
-docs/*.html
-docs/*.md
+/docs/**/*.html
+/docs/**/*.md
 
 
