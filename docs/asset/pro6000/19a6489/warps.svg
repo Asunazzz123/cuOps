@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="432" viewBox="0 0 1060 432" font-family="Arial,sans-serif"><rect width="1060" height="432" rx="16" fill="#f5f8fb"/>
+<text x="28" y="37" font-size="23" fill="#142f46" text-anchor="start" font-weight="700">GEMM   /   warps per block</text>
+<text x="1034" y="36" font-size="15" fill="#435967" text-anchor="end" font-weight="400">N = K = 1024    ·    latency (µs)    ·    lower is better</text>
+<text x="68" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">FP4 · E2M1</text>
+<path d="M68 335L496 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M68 279.5L496 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">6</text>
+<path d="M68 224L496 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">12</text>
+<path d="M68 168.5L496 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">18</text>
+<path d="M68 113L496 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">24</text>
+<text x="68" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">1</text>
+<text x="175" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">2</text>
+<text x="282" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">4</text>
+<text x="389" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">8</text>
+<text x="496" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<polyline fill="none" stroke="#a24366" stroke-width="2.7" points="68.00,278.13 175.00,296.63 282.00,296.70 389.00,278.13 496.00,240.19"/>
+<circle cx="68" cy="278.13248" r="4.5" fill="#a24366"><title>1 / 6.15 µs</title></circle>
+<circle cx="175" cy="296.62656" r="4.5" fill="#a24366"><title>2 / 4.15 µs</title></circle>
+<circle cx="282" cy="296.70352" r="4.5" fill="#a24366"><title>4 / 4.14 µs</title></circle>
+<circle cx="389" cy="278.13248" r="4.5" fill="#a24366"><title>8 / 6.15 µs</title></circle>
+<circle cx="496" cy="240.19119999999998" r="4.5" fill="#a24366"><title>16 / 10.25 µs</title></circle>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="68.00,259.17 175.00,278.06 282.00,278.14 389.00,278.06 496.00,240.17"/>
+<circle cx="68" cy="259.17072" r="4.5" fill="#096baf"><title>1 / 8.20 µs</title></circle>
+<circle cx="175" cy="278.05552" r="4.5" fill="#096baf"><title>2 / 6.16 µs</title></circle>
+<circle cx="282" cy="278.1384" r="4.5" fill="#096baf"><title>4 / 6.15 µs</title></circle>
+<circle cx="389" cy="278.06144" r="4.5" fill="#096baf"><title>8 / 6.16 µs</title></circle>
+<circle cx="496" cy="240.17344000000003" r="4.5" fill="#096baf"><title>16 / 10.25 µs</title></circle>
+<polyline fill="none" stroke="#00856a" stroke-width="2.7" points="68.00,145.16 175.00,202.37 282.00,202.29 389.00,212.38 496.00,183.32"/>
+<circle cx="68" cy="145.15743999999998" r="4.5" fill="#00856a"><title>1 / 20.52 µs</title></circle>
+<circle cx="175" cy="202.37424000000001" r="4.5" fill="#00856a"><title>2 / 14.34 µs</title></circle>
+<circle cx="282" cy="202.29136" r="4.5" fill="#00856a"><title>4 / 14.35 µs</title></circle>
+<circle cx="389" cy="212.37903999999997" r="4.5" fill="#00856a"><title>8 / 13.26 µs</title></circle>
+<circle cx="496" cy="183.32368" r="4.5" fill="#00856a"><title>16 / 16.40 µs</title></circle>
+<text x="68" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400"></text>
+<text x="48" y="398" font-size="15" fill="#a24366" text-anchor="start" font-weight="700">M = 16</text>
+<text x="209" y="398" font-size="15" fill="#096baf" text-anchor="start" font-weight="700">M = 128</text>
+<text x="370" y="398" font-size="15" fill="#00856a" text-anchor="start" font-weight="700">M = 512</text>
+<text x="589" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">FP8 · E4M3</text>
+<path d="M589 335L1017 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M589 279.5L1017 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">25</text>
+<path d="M589 224L1017 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">50</text>
+<path d="M589 168.5L1017 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">75</text>
+<path d="M589 113L1017 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">100</text>
+<text x="589" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">1</text>
+<text x="696" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">2</text>
+<text x="803" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">4</text>
+<text x="910" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">8</text>
+<text x="1017" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<polyline fill="none" stroke="#a24366" stroke-width="2.7" points="589.00,266.68 696.00,262.33 803.00,262.22 910.00,257.59 1017.00,227.10"/>
+<circle cx="589" cy="266.6822528" r="4.5" fill="#a24366"><title>1 / 30.77 µs</title></circle>
+<circle cx="696" cy="262.3275008" r="4.5" fill="#a24366"><title>2 / 32.74 µs</title></circle>
+<circle cx="803" cy="262.21952" r="4.5" fill="#a24366"><title>4 / 32.78 µs</title></circle>
+<circle cx="910" cy="257.59481600000004" r="4.5" fill="#a24366"><title>8 / 34.87 µs</title></circle>
+<circle cx="1017" cy="227.09592320000002" r="4.5" fill="#a24366"><title>16 / 48.61 µs</title></circle>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="589.00,262.18 696.00,262.18 803.00,262.09 910.00,257.63 1017.00,225.90"/>
+<circle cx="589" cy="262.176896" r="4.5" fill="#096baf"><title>1 / 32.80 µs</title></circle>
+<circle cx="696" cy="262.1797376" r="4.5" fill="#096baf"><title>2 / 32.80 µs</title></circle>
+<circle cx="803" cy="262.0859648" r="4.5" fill="#096baf"><title>4 / 32.84 µs</title></circle>
+<circle cx="910" cy="257.6331776" r="4.5" fill="#096baf"><title>8 / 34.85 µs</title></circle>
+<circle cx="1017" cy="225.9010304" r="4.5" fill="#096baf"><title>16 / 49.14 µs</title></circle>
+<polyline fill="none" stroke="#00856a" stroke-width="2.7" points="589.00,189.44 696.00,189.44 803.00,177.70 910.00,180.32 1017.00,130.38"/>
+<circle cx="589" cy="189.4404608" r="4.5" fill="#00856a"><title>1 / 65.57 µs</title></circle>
+<circle cx="696" cy="189.43904" r="4.5" fill="#00856a"><title>2 / 65.57 µs</title></circle>
+<circle cx="803" cy="177.70039039999997" r="4.5" fill="#00856a"><title>4 / 70.86 µs</title></circle>
+<circle cx="910" cy="180.3231872" r="4.5" fill="#00856a"><title>8 / 69.67 µs</title></circle>
+<circle cx="1017" cy="130.37922559999998" r="4.5" fill="#00856a"><title>16 / 92.17 µs</title></circle>
+<text x="589" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400"></text>
+<text x="569" y="398" font-size="15" fill="#a24366" text-anchor="start" font-weight="700">M = 16</text>
+<text x="730" y="398" font-size="15" fill="#096baf" text-anchor="start" font-weight="700">M = 128</text>
+<text x="891" y="398" font-size="15" fill="#00856a" text-anchor="start" font-weight="700">M = 512</text>
+</svg>

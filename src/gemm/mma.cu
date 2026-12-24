@@ -13,10 +13,20 @@ namespace mma_detail {
 using Byte = std::uint8_t;
 constexpr int warps = kernels::mma_warps;
 
+template<bool Aligned>
+__device__ __forceinline__ unsigned load_word(const Byte* data, int rows, int k, int row, int col) {
+    if constexpr (Aligned) {
+        const auto* ptr = data + std::size_t(row) * k + col;
+        return *reinterpret_cast<const unsigned*>(ptr);
+    } else {
+        return mma_layout::pack4(data, rows, k, row, col);
+    }
+}
+
 // One warp computes a 16x8 tile. Keep the raw register mapping visible:
 // four A registers and two B registers per lane, four accumulator values.
 // Supported by both SM80 and SM120 for INT8; FP8 requires SM89 or newer.
-template<Quant Fmt>
+template<Quant Fmt, bool Aligned = false>
 __global__ void project(const Byte* x, const float* xs, const Byte* w, const float* ws,
                         half* y, int m, int n, int k, std::size_t tiles, int tiles_n) {
     constexpr bool fp8 = Fmt == Quant::FP8;
@@ -31,12 +41,12 @@ __global__ void project(const Byte* x, const float* xs, const Byte* w, const flo
             #pragma unroll
             for (int i = 0; i < 4; ++i) {
                 const auto pos = mma_layout::a(lane, 4 * i);
-                a[i] = mma_layout::pack4(x, m, k, row + pos.row, p * 32 + pos.col);
+                a[i] = load_word<Aligned>(x, m, k, row + pos.row, p * 32 + pos.col);
             }
             #pragma unroll
             for (int i = 0; i < 2; ++i) {
                 const auto pos = mma_layout::b(lane, 4 * i);
-                b[i] = mma_layout::pack4(w, n, k, col + pos.col, p * 32 + pos.row);
+                b[i] = load_word<Aligned>(w, n, k, col + pos.col, p * 32 + pos.row);
             }
             // All 32 lanes participate, including lanes holding only padding.
             arch::mma_16x8x32<fp8>(a, b, acc);
@@ -86,8 +96,11 @@ void mma_linear(const std::uint8_t* x, const float* xs, const std::uint8_t* w,
     const auto tiles = std::size_t(1 + (m - 1) / 16) * tiles_n;
     constexpr int warps = mma_detail::warps;
     const int blocks = int(std::min<std::size_t>(65535, (tiles + warps - 1) / warps));
-    if (fmt == Quant::FP8)
-        mma_detail::project<Quant::FP8><<<blocks, 32 * warps, 0, stream>>>(
+    if (fmt == Quant::FP8 && mma_layout::can_load_words(x, w, m, n, k))
+        mma_detail::project<Quant::FP8, true><<<blocks, 32 * warps, 0, stream>>>(
+                x, xs, w, ws, y, m, n, k, tiles, tiles_n);
+    else if (fmt == Quant::FP8)
+        mma_detail::project<Quant::FP8, false><<<blocks, 32 * warps, 0, stream>>>(
                 x, xs, w, ws, y, m, n, k, tiles, tiles_n);
     else
         mma_detail::project<Quant::Int8><<<blocks, 32 * warps, 0, stream>>>(

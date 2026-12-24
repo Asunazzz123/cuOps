@@ -27,6 +27,13 @@ CUOPS_MMA_HD constexpr Coord c(int lane, int i) {
     return {lane / 4 + 8 * (i / 2), 2 * (lane % 4) + i % 2};
 }
 
+// The fragment offsets a(lane, 4*i).col and b(lane, 4*i).row are multiples
+// of four. A full K panel keeps that alignment across every row and panel.
+inline bool can_load_words(const std::uint8_t* x, const std::uint8_t* w, int m, int n, int k) {
+    return m % 16 == 0 && n % 8 == 0 && k % 32 == 0 &&
+           ((reinterpret_cast<std::uintptr_t>(x) | reinterpret_cast<std::uintptr_t>(w)) & 3u) == 0;
+}
+
 // Pack four neighboring K entries. Partial tiles and unaligned rows are legal.
 CUOPS_MMA_HD inline unsigned pack4(const std::uint8_t* data, int rows, int k,
                                    int row, int col) {
