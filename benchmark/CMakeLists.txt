@@ -32,7 +32,12 @@ foreach(suite IN ITEMS attention linear pointwise quant mma decoder)
     endif()
 endforeach()
 
+add_executable(demo_thread_tiling thread_tiling.cu)
+target_link_libraries(demo_thread_tiling PRIVATE cuops_transformer)
+
 if(BUILD_TESTING)
+    add_test(NAME gpu_thread_tiling COMMAND demo_thread_tiling)
+    set_tests_properties(gpu_thread_tiling PROPERTIES LABELS gpu RUN_SERIAL TRUE)
     add_test(NAME gpu_attention_gemm COMMAND bench_attention --quick --check-only
         --config "${PROJECT_SOURCE_DIR}/tests/attention_gemm.yaml")
     set_tests_properties(gpu_attention_gemm PROPERTIES LABELS gpu RUN_SERIAL TRUE)

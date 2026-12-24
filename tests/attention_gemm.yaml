@@ -5,3 +5,6 @@ quick:
     - [2, 19, 13, 3, 3, 17, 0, 7]   # rectangular, bidirectional MHA
     - [2, 1, 37, 12, 3, 29, 1, 5]   # decode with multiple KV groups
     - [1, 1, 1, 1, 1, 1, 0, 0]      # smallest valid matrix
+    - [1, 64, 128, 4, 1, 64, 1, 5]  # causal offset and padded KV, Tensor Cores
+    - [1, 32, 256, 2, 1, 32, 0, 3]  # bidirectional, 32x32 tiles
+    - [1, 1, 2048, 4, 1, 128, 1, 1] # grouped decode and split-K

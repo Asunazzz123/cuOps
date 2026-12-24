@@ -2,6 +2,39 @@
 
 以 C++17 和 CUDA 学习 Transformer 推理算子。目标平台为 NVIDIA A800（SM80）、GeForce RTX 4060（SM89）和 RTX PRO 6000 Blackwell（SM120）。
 
+[本地运行](#本地运行) · [配置](#yaml-配置) · [代码地图](#代码地图) · [Benchmark 与复现](benchmark/README.md)
+
+## Attention 性能对比
+
+在 **RTX 4060 Laptop GPU（SM89，CUDA 12.9，Release）** 上，预填充 256 的完整 Attention 从原始 GEMM 的 **392.64 μs** 降到 **75.08 μs**，进一步融合掩码、softmax 和 FP16 转换后降到 **41.35 μs**。相同融合方式下，cuBLAS 用时 **46.12 μs**。
+
+![四个因果 Attention 用例的 CUDA Event 耗时，比较原始实现、在线 Attention、分块 GEMM、自定义与 cuBLAS 的分步和融合路径](docs/asset/attention/latency.svg)
+
+| 场景 | 自定义融合 | cuBLAS 融合 | 相对 cuBLAS 耗时降低 | 相对原始 GEMM 加速 | 相对 Online 加速 |
+|---|---:|---:|---:|---:|---:|
+| Prefill 128 | 56.59 μs | 61.11 μs | 7.41% | 2.14× | 1.32× |
+| Prefill 256 | 41.35 μs | 46.12 μs | 10.34% | 9.50× | 5.16× |
+| Decode 2048 | 43.11 μs | 49.68 μs | 13.23% | 5.00× | 2.65× |
+| Decode 4096 | 415.01 μs | 418.55 μs | 0.85% | 3.58× | 1.17× |
+
+**如何比较**　蓝色和绿色分别代表 cuBLAS 与自定义 GEMM。对比同为分步或同为融合的两行，可以观察更换 GEMM 的影响。对比同一后端的分步和融合两行，可以观察中间算子融合的影响。四组融合结果的轮间范围均有重叠，尤其 Decode 4096 的差距不到 1%，两者表现接近。
+
+计时从现成的 FP16 Q、K、V 到 FP16 输出，包含 PV 的最终归约，不含投影、RoPE 和 KV 写入。每轮预热 10 次，再计时 15 组，每组 50 次调用。对每轮的组均值取中位数，再取三轮中位数。图中细线表示三轮中位数的最小值至最大值。各面板的批量、头数和维度不同，适合在同一面板内比较。[查看 32 组计时数据](docs/asset/attention/timings.csv)
+
+## Nsight Systems 算子流水线
+
+下图按 GPU 上每次 kernel 的真实起止时间重绘。每行单独对齐到首个 kernel 的起点，保留同一 CUDA stream 上的执行间隙。右侧的跨度从首个 kernel 开始算到最后一个结束。每种实现从 30 次调用中选取跨度最接近中位数的一次，**各行对应独立调用**。性能排名以上面的非采集计时为准。
+
+![Nsight Systems 时间线对比，预填充从五次发射融合为三次，长解码的自定义 PV 还需一次 Split-K 归约](docs/asset/attention/pipeline.svg)
+
+- **看全程**　`materialized` 依次运行 `scores_kernel`、`softmax_kernel`、`weighted_sum_kernel`。图中的 QK 和 PV 分别对应计算注意力分数和用概率对 V 加权求和。`online_kernel` 单独完成整段计算。
+- **看融合**　Prefill 256 的自定义路径从 5 次发射减到 3 次。中间的 Mask、Softmax、Cast 合为 `masked_softmax_half`，两侧仍是 QK 和 PV。
+- **看归约**　Decode 4096 的自定义融合路径把 PV 沿 K 拆成 8 份，最右端的红色短条是 `finish_pv`。比较 PV 时要把这次归约计入。
+
+**区分两层流水线**　Systems 图显示 kernel 之间的执行顺序和间隙。[预填充 GEMM](src/gemm/optimized.cu) 在同一个 `tensor_gemm` 内用 `sm[2]` 交替预取和计算。图上的颜色条无法量化 `cp.async` 和 MMA 的重叠程度。具体查看方法见 [Nsight 采集与读图](benchmark/README.md#nsight-采集与读图)。
+
+[逐次发射与 Correlation ID](docs/asset/attention/timeline.csv) · [绘图脚本](benchmark/plot_attention.py) · [Attention 测试入口](benchmark/attention.cu)
+
 ## 本地运行
 
 CPU 对照测试与量化误差实验使用 CMake 3.25+ 和 C++17，无需 CUDA 或 Python。所有预设都使用 yaml-cpp 0.8，CMake 优先查找本地安装，缺少时首次配置会下载依赖。离线构建可指定 `-DFETCHCONTENT_SOURCE_DIR_YAML-CPP=/path/to/yaml-cpp`。
@@ -71,6 +104,7 @@ build/rtx4060/benchmark/study_quant --config local.yaml
 | [model.hpp](include/cuops/model.hpp) · [decoder.cu](src/decoder/decoder.cu) | 多层 pre-norm 因果解码器，分段 prefill、逐 token decode、FP16 和混合权重格式 |
 | [pointwise.cu](src/pointwise/pointwise.cu) · [norm.cu](src/pointwise/norm.cu) | Embedding、Add、RMSNorm、LayerNorm、SiLU、SwiGLU、greedy |
 | [linear.cu](src/gemm/linear.cu) · [wmma.cu](src/gemm/wmma.cu) | cuBLAS FP32/BF16/FP16，手写 FP16 WMMA、异步双缓冲、Bias + GELU |
+| [gemm.cu](src/gemm/gemm.cu) · [optimized.cu](src/gemm/optimized.cu) | Attention 的分块 GEMM、异步双缓冲、WMMA 与 MMA、分组解码和 Split-K |
 | [attention.cu](src/attention/attention.cu) · [rope_kv.cu](src/attention/rope_kv.cu) | 相邻配对 RoPE、KV 缓存、softmax、MHA/GQA/MQA、在线注意力、长历史分段归约 |
 | [quant.cu](src/quant/quant.cu) | 逐行分组 INT8/INT4/E4M3/E2M1，融合解码点积、W8A8 DP4A |
 | [mma.cu](src/gemm/mma.cu) · [fp4_sm120a.cu](src/quant/fp4_sm120a.cu) | 显式 warp 级 INT8、FP8 MMA 和 SM120a 原生块缩放 FP4 |

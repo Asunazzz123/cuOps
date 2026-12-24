@@ -109,8 +109,20 @@ static void compare(bench::Suite& b, int batch, int seq, int len, int h, int kv,
         " causal=" + std::to_string(causal);
     bench::GemmAttention gemm(b, q.data(), k.data(), v.data(), baseline.data(), scores.data(),
                               batch, seq, len, h, kv, dim, causal, capacity);
-    auto custom = [&] { gemm.run(bench::GemmBackend::Custom); };
-    auto cublas = [&] { gemm.run(bench::GemmBackend::Cublas); };
+    using Backend = bench::GemmBackend;
+    std::vector<std::pair<const char*, Backend>> variants = {
+        {"baseline", Backend::Baseline}, {"thread_tile", Backend::ThreadTile}};
+    if (seq % 64 == 0 && len % 64 == 0 && dim % 64 == 0) {
+        variants.emplace_back("wmma64", Backend::Wmma);
+        variants.emplace_back("mma64", Backend::Mma);
+        variants.emplace_back("mma32", Backend::Mma32);
+    } else if (seq == 1 && h / kv == 4 && dim == 128 && len >= 1024 && len % 128 == 0) {
+        variants.emplace_back("block_reduce", Backend::BlockReduce);
+        variants.emplace_back("split_k8", Backend::SplitK8);
+    }
+    variants.emplace_back("custom_gemm", Backend::Custom);
+    variants.emplace_back("cublas", Backend::Cublas);
+    const bool fuse = len == 128 || len == 256 || len == 2048 || len == 4096;
     {
         cuops::NvtxRange verify(("verify/attention/" + shape).c_str());
         materialized();
@@ -124,13 +136,26 @@ static void compare(bench::Suite& b, int batch, int seq, int len, int h, int kv,
             launch();
             bench::check(name + " " + shape, baseline.download(b.stream), expected, 6e-4f, 1e-3f);
         };
-        verify_gemm("custom_gemm", custom);
-        verify_gemm("cublas", cublas);
+        if (fuse) {
+            verify_gemm("custom_fused", [&] { gemm.run(Backend::Custom, true); });
+            verify_gemm("cublas_fused", [&] { gemm.run(Backend::Cublas, true); });
+        }
+        for (auto option : variants)
+            verify_gemm(option.first, [&] { gemm.run(option.second); });
     }
     b.measure("attention", "materialized", shape, materialized);
     b.measure("attention", "online", shape, online);
-    b.measure("attention", "custom_gemm", shape, custom);
-    b.measure("attention", "cublas", shape, cublas);
+    if (fuse) {
+        b.measure("attention", "custom_fused", shape, [&] { gemm.run(Backend::Custom, true); });
+        b.measure("attention", "cublas_fused", shape, [&] { gemm.run(Backend::Cublas, true); });
+    }
+    for (auto option : variants)
+        b.measure("attention", option.first, shape, [&] { gemm.run(option.second); });
+    // All PV microbenchmarks consume the same immutable cuBLAS-derived probabilities.
+    for (auto option : variants) {
+        b.measure("attention_qk", option.first, shape, [&] { gemm.run_qk(option.second); });
+        b.measure("attention_pv", option.first, shape, [&] { gemm.run_pv(option.second); });
+    }
 }
 
 int main(int argc, char** argv) {

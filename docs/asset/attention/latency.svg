@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="834" viewBox="0 0 1120 834" role="img">
+<title>Attention 端到端耗时</title><desc>CUDA Event   /   3 轮独立运行   ·   单位 μs，越短越好   ·   每个面板独立刻度</desc>
+<style>text{font-family:Arial,"Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}</style>
+<rect x="0.00" y="0" width="1120.00" height="834" rx="0" fill="#f3f6fa"/>
+<text x="28.00" y="42" font-size="26" fill="#15273f" text-anchor="start" font-weight="700">Attention 端到端耗时</text>
+<text x="28.00" y="72" font-size="16" fill="#486078" text-anchor="start" font-weight="400">CUDA Event   /   3 轮独立运行   ·   单位 μs，越短越好   ·   每个面板独立刻度</text>
+<rect x="755.00" y="36" width="66.00" height="10" rx="2" fill="#245bc3"/>
+<rect x="798.00" y="39" width="44.00" height="3" rx="0" fill="#15273f"/>
+<rect x="798.00" y="34" width="2.00" height="13" rx="0" fill="#15273f"/>
+<rect x="842.00" y="34" width="2.00" height="13" rx="0" fill="#15273f"/>
+<text x="856.00" y="47" font-size="15" fill="#15273f" text-anchor="start" font-weight="400">条形为中位数，细线为轮间范围</text>
+<rect x="20.00" y="96" width="532.00" height="352" rx="12" fill="#ffffff"/>
+<text x="38.00" y="128" font-size="21" fill="#15273f" text-anchor="start" font-weight="700">Prefill 128</text>
+<text x="532.00" y="127" font-size="14" fill="#486078" text-anchor="end" font-weight="400">B1 S128 L128 H16 KV4 D64</text>
+<rect x="167.00" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="167.00" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">0</text>
+<rect x="238.75" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="238.75" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">32.5</text>
+<rect x="310.50" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="310.50" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">65</text>
+<rect x="382.25" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="382.25" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">97.5</text>
+<rect x="454.00" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="454.00" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">130</text>
+<text x="38.00" y="166" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Materialized</text>
+<rect x="167.00" y="154" width="221.82" height="14" rx="2" fill="#65778c"/>
+<rect x="383.35" y="160" width="22.34" height="2" rx="0" fill="#15273f"/>
+<rect x="383.35" y="160" width="5.47" height="2" rx="0" fill="#ffffff"/>
+<rect x="382.35" y="156" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="404.68" y="156" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="166" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">100.47</text>
+<text x="38.00" y="199" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Online</text>
+<rect x="167.00" y="187" width="165.48" height="14" rx="2" fill="#65778c"/>
+<rect x="329.99" y="193" width="16.82" height="2" rx="0" fill="#15273f"/>
+<rect x="329.99" y="193" width="2.49" height="2" rx="0" fill="#ffffff"/>
+<rect x="328.99" y="189" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="345.81" y="189" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="199" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">74.96</text>
+<text x="38.00" y="232" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Baseline</text>
+<rect x="167.00" y="220" width="266.85" height="14" rx="2" fill="#65778c"/>
+<rect x="418.88" y="226" width="20.89" height="2" rx="0" fill="#15273f"/>
+<rect x="418.88" y="226" width="14.97" height="2" rx="0" fill="#ffffff"/>
+<rect x="417.88" y="222" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="438.77" y="222" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="232" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">120.87</text>
+<text x="38.00" y="265" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Thread tile</text>
+<rect x="167.00" y="253" width="189.90" height="14" rx="2" fill="#65778c"/>
+<rect x="348.08" y="259" width="34.86" height="2" rx="0" fill="#15273f"/>
+<rect x="348.08" y="259" width="8.82" height="2" rx="0" fill="#ffffff"/>
+<rect x="347.08" y="255" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="381.94" y="255" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="265" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">86.02</text>
+<text x="38.00" y="298" font-size="16" fill="#245bc3" text-anchor="start" font-weight="400">cuBLAS 分步</text>
+<rect x="167.00" y="286" width="212.83" height="14" rx="2" fill="#245bc3"/>
+<rect x="372.45" y="292" width="16.32" height="2" rx="0" fill="#15273f"/>
+<rect x="372.45" y="292" width="7.38" height="2" rx="0" fill="#ffffff"/>
+<rect x="371.45" y="288" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="387.77" y="288" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="298" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">96.40</text>
+<text x="38.00" y="331" font-size="16" fill="#00786c" text-anchor="start" font-weight="400">Custom 分步</text>
+<rect x="167.00" y="319" width="134.93" height="14" rx="2" fill="#00786c"/>
+<rect x="293.15" y="325" width="86.46" height="2" rx="0" fill="#15273f"/>
+<rect x="293.15" y="325" width="8.79" height="2" rx="0" fill="#ffffff"/>
+<rect x="292.15" y="321" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="378.60" y="321" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="331" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">61.12</text>
+<text x="38.00" y="364" font-size="16" fill="#245bc3" text-anchor="start" font-weight="700">cuBLAS 融合</text>
+<rect x="167.00" y="352" width="134.92" height="14" rx="2" fill="#245bc3"/>
+<rect x="243.76" y="358" width="62.63" height="2" rx="0" fill="#15273f"/>
+<rect x="243.76" y="358" width="58.16" height="2" rx="0" fill="#ffffff"/>
+<rect x="242.76" y="354" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="305.39" y="354" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="364" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">61.11</text>
+<text x="38.00" y="397" font-size="16" fill="#00786c" text-anchor="start" font-weight="700">Custom 融合</text>
+<rect x="167.00" y="385" width="124.93" height="14" rx="2" fill="#00786c"/>
+<rect x="245.90" y="391" width="53.35" height="2" rx="0" fill="#15273f"/>
+<rect x="245.90" y="391" width="46.03" height="2" rx="0" fill="#ffffff"/>
+<rect x="244.90" y="387" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="298.25" y="387" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="397" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">56.59</text>
+<rect x="568.00" y="96" width="532.00" height="352" rx="12" fill="#ffffff"/>
+<text x="586.00" y="128" font-size="21" fill="#15273f" text-anchor="start" font-weight="700">Prefill 256</text>
+<text x="1080.00" y="127" font-size="14" fill="#486078" text-anchor="end" font-weight="400">B1 S256 L256 H8 KV2 D128</text>
+<rect x="715.00" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="715.00" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">0</text>
+<rect x="786.75" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="786.75" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">125</text>
+<rect x="858.50" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="858.50" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">250</text>
+<rect x="930.25" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="930.25" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">375</text>
+<rect x="1002.00" y="148" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="1002.00" y="430" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">500</text>
+<text x="586.00" y="166" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Materialized</text>
+<rect x="715.00" y="154" width="139.35" height="14" rx="2" fill="#65778c"/>
+<rect x="842.05" y="160" width="12.83" height="2" rx="0" fill="#15273f"/>
+<rect x="842.05" y="160" width="12.30" height="2" rx="0" fill="#ffffff"/>
+<rect x="841.05" y="156" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="853.88" y="156" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="166" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">242.77</text>
+<text x="586.00" y="199" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Online</text>
+<rect x="715.00" y="187" width="122.47" height="14" rx="2" fill="#65778c"/>
+<rect x="832.11" y="193" width="5.74" height="2" rx="0" fill="#15273f"/>
+<rect x="832.11" y="193" width="5.36" height="2" rx="0" fill="#ffffff"/>
+<rect x="831.11" y="189" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="836.85" y="189" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="199" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">213.36</text>
+<text x="586.00" y="232" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Baseline</text>
+<rect x="715.00" y="220" width="225.38" height="14" rx="2" fill="#65778c"/>
+<rect x="913.25" y="226" width="33.42" height="2" rx="0" fill="#15273f"/>
+<rect x="913.25" y="226" width="27.13" height="2" rx="0" fill="#ffffff"/>
+<rect x="912.25" y="222" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="945.67" y="222" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="232" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">392.64</text>
+<text x="586.00" y="265" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Thread tile</text>
+<rect x="715.00" y="253" width="102.25" height="14" rx="2" fill="#65778c"/>
+<rect x="809.37" y="259" width="11.50" height="2" rx="0" fill="#15273f"/>
+<rect x="809.37" y="259" width="7.88" height="2" rx="0" fill="#ffffff"/>
+<rect x="808.37" y="255" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="819.87" y="255" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="265" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">178.14</text>
+<text x="586.00" y="298" font-size="16" fill="#245bc3" text-anchor="start" font-weight="400">cuBLAS 分步</text>
+<rect x="715.00" y="286" width="49.57" height="14" rx="2" fill="#245bc3"/>
+<rect x="749.21" y="292" width="36.20" height="2" rx="0" fill="#15273f"/>
+<rect x="749.21" y="292" width="15.36" height="2" rx="0" fill="#ffffff"/>
+<rect x="748.21" y="288" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="784.40" y="288" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="298" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">86.36</text>
+<text x="586.00" y="331" font-size="16" fill="#00786c" text-anchor="start" font-weight="400">Custom 分步</text>
+<rect x="715.00" y="319" width="43.10" height="14" rx="2" fill="#00786c"/>
+<rect x="744.39" y="325" width="33.66" height="2" rx="0" fill="#15273f"/>
+<rect x="744.39" y="325" width="13.71" height="2" rx="0" fill="#ffffff"/>
+<rect x="743.39" y="321" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="777.04" y="321" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="331" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">75.08</text>
+<text x="586.00" y="364" font-size="16" fill="#245bc3" text-anchor="start" font-weight="700">cuBLAS 融合</text>
+<rect x="715.00" y="352" width="26.47" height="14" rx="2" fill="#245bc3"/>
+<rect x="738.95" y="358" width="4.58" height="2" rx="0" fill="#15273f"/>
+<rect x="738.95" y="358" width="2.53" height="2" rx="0" fill="#ffffff"/>
+<rect x="737.95" y="354" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="742.53" y="354" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="364" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">46.12</text>
+<text x="586.00" y="397" font-size="16" fill="#00786c" text-anchor="start" font-weight="700">Custom 融合</text>
+<rect x="715.00" y="385" width="23.73" height="14" rx="2" fill="#00786c"/>
+<rect x="737.39" y="391" width="4.96" height="2" rx="0" fill="#15273f"/>
+<rect x="737.39" y="391" width="1.34" height="2" rx="0" fill="#ffffff"/>
+<rect x="736.39" y="387" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="741.36" y="387" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="397" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">41.35</text>
+<rect x="20.00" y="464" width="532.00" height="352" rx="12" fill="#ffffff"/>
+<text x="38.00" y="496" font-size="21" fill="#15273f" text-anchor="start" font-weight="700">Decode 2048</text>
+<text x="532.00" y="495" font-size="14" fill="#486078" text-anchor="end" font-weight="400">B1 S1 L2048 H32 KV8 D128</text>
+<rect x="167.00" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="167.00" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">0</text>
+<rect x="238.75" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="238.75" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">125</text>
+<rect x="310.50" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="310.50" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">250</text>
+<rect x="382.25" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="382.25" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">375</text>
+<rect x="454.00" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="454.00" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">500</text>
+<text x="38.00" y="534" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Materialized</text>
+<rect x="167.00" y="522" width="226.89" height="14" rx="2" fill="#65778c"/>
+<rect x="378.86" y="528" width="19.78" height="2" rx="0" fill="#15273f"/>
+<rect x="378.86" y="528" width="15.04" height="2" rx="0" fill="#ffffff"/>
+<rect x="377.86" y="524" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="397.64" y="524" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="534" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">395.28</text>
+<text x="38.00" y="567" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Online</text>
+<rect x="167.00" y="555" width="65.70" height="14" rx="2" fill="#65778c"/>
+<rect x="221.83" y="561" width="14.80" height="2" rx="0" fill="#15273f"/>
+<rect x="221.83" y="561" width="10.87" height="2" rx="0" fill="#ffffff"/>
+<rect x="220.83" y="557" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="235.63" y="557" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="567" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">114.46</text>
+<text x="38.00" y="600" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Baseline</text>
+<rect x="167.00" y="588" width="123.84" height="14" rx="2" fill="#65778c"/>
+<rect x="285.54" y="594" width="9.76" height="2" rx="0" fill="#15273f"/>
+<rect x="285.54" y="594" width="5.30" height="2" rx="0" fill="#ffffff"/>
+<rect x="284.54" y="590" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="294.30" y="590" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="600" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">215.76</text>
+<text x="38.00" y="633" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Thread tile</text>
+<rect x="167.00" y="621" width="208.58" height="14" rx="2" fill="#65778c"/>
+<rect x="373.79" y="627" width="22.14" height="2" rx="0" fill="#15273f"/>
+<rect x="373.79" y="627" width="1.79" height="2" rx="0" fill="#ffffff"/>
+<rect x="372.79" y="623" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="394.93" y="623" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="633" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">363.38</text>
+<text x="38.00" y="666" font-size="16" fill="#245bc3" text-anchor="start" font-weight="400">cuBLAS 分步</text>
+<rect x="167.00" y="654" width="45.20" height="14" rx="2" fill="#245bc3"/>
+<rect x="208.58" y="660" width="7.09" height="2" rx="0" fill="#15273f"/>
+<rect x="208.58" y="660" width="3.62" height="2" rx="0" fill="#ffffff"/>
+<rect x="207.58" y="656" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="214.67" y="656" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="666" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">78.75</text>
+<text x="38.00" y="699" font-size="16" fill="#00786c" text-anchor="start" font-weight="400">Custom 分步</text>
+<rect x="167.00" y="687" width="29.15" height="14" rx="2" fill="#00786c"/>
+<rect x="192.58" y="693" width="7.90" height="2" rx="0" fill="#15273f"/>
+<rect x="192.58" y="693" width="3.58" height="2" rx="0" fill="#ffffff"/>
+<rect x="191.58" y="689" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="199.48" y="689" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="699" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">50.79</text>
+<text x="38.00" y="732" font-size="16" fill="#245bc3" text-anchor="start" font-weight="700">cuBLAS 融合</text>
+<rect x="167.00" y="720" width="28.52" height="14" rx="2" fill="#245bc3"/>
+<rect x="191.00" y="726" width="8.73" height="2" rx="0" fill="#15273f"/>
+<rect x="191.00" y="726" width="4.51" height="2" rx="0" fill="#ffffff"/>
+<rect x="190.00" y="722" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="198.74" y="722" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="732" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">49.68</text>
+<text x="38.00" y="765" font-size="16" fill="#00786c" text-anchor="start" font-weight="700">Custom 融合</text>
+<rect x="167.00" y="753" width="24.75" height="14" rx="2" fill="#00786c"/>
+<rect x="185.63" y="759" width="8.54" height="2" rx="0" fill="#15273f"/>
+<rect x="185.63" y="759" width="6.12" height="2" rx="0" fill="#ffffff"/>
+<rect x="184.63" y="755" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="193.17" y="755" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="533.00" y="765" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">43.11</text>
+<rect x="568.00" y="464" width="532.00" height="352" rx="12" fill="#ffffff"/>
+<text x="586.00" y="496" font-size="21" fill="#15273f" text-anchor="start" font-weight="700">Decode 4096</text>
+<text x="1080.00" y="495" font-size="14" fill="#486078" text-anchor="end" font-weight="400">B8 S1 L4096 H16 KV4 D128</text>
+<rect x="715.00" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="715.00" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">0</text>
+<rect x="786.75" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="786.75" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">650</text>
+<rect x="858.50" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="858.50" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">1300</text>
+<rect x="930.25" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="930.25" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">1950</text>
+<rect x="1002.00" y="516" width="1.00" height="260" rx="0" fill="#dce4eb"/>
+<text x="1002.00" y="798" font-size="14" fill="#486078" text-anchor="middle" font-weight="400">2600</text>
+<text x="586.00" y="534" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Materialized</text>
+<rect x="715.00" y="522" width="162.21" height="14" rx="2" fill="#65778c"/>
+<rect x="876.94" y="528" width="5.99" height="2" rx="0" fill="#15273f"/>
+<rect x="876.94" y="528" width="0.28" height="2" rx="0" fill="#ffffff"/>
+<rect x="875.94" y="524" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="881.93" y="524" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="534" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">1469.54</text>
+<text x="586.00" y="567" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Online</text>
+<rect x="715.00" y="555" width="53.48" height="14" rx="2" fill="#65778c"/>
+<rect x="765.81" y="561" width="2.75" height="2" rx="0" fill="#15273f"/>
+<rect x="765.81" y="561" width="2.68" height="2" rx="0" fill="#ffffff"/>
+<rect x="764.81" y="557" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="767.56" y="557" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="567" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">484.52</text>
+<text x="586.00" y="600" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Baseline</text>
+<rect x="715.00" y="588" width="164.18" height="14" rx="2" fill="#65778c"/>
+<rect x="876.21" y="594" width="4.49" height="2" rx="0" fill="#15273f"/>
+<rect x="876.21" y="594" width="2.97" height="2" rx="0" fill="#ffffff"/>
+<rect x="875.21" y="590" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="879.69" y="590" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="600" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">1487.34</text>
+<text x="586.00" y="633" font-size="16" fill="#65778c" text-anchor="start" font-weight="400">Thread tile</text>
+<rect x="715.00" y="621" width="280.27" height="14" rx="2" fill="#65778c"/>
+<rect x="987.17" y="627" width="9.02" height="2" rx="0" fill="#15273f"/>
+<rect x="987.17" y="627" width="8.10" height="2" rx="0" fill="#ffffff"/>
+<rect x="986.17" y="623" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="995.18" y="623" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="633" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">2539.05</text>
+<text x="586.00" y="666" font-size="16" fill="#245bc3" text-anchor="start" font-weight="400">cuBLAS 分步</text>
+<rect x="715.00" y="654" width="52.53" height="14" rx="2" fill="#245bc3"/>
+<rect x="767.32" y="660" width="0.93" height="2" rx="0" fill="#15273f"/>
+<rect x="767.32" y="660" width="0.21" height="2" rx="0" fill="#ffffff"/>
+<rect x="766.32" y="656" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="767.25" y="656" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="666" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">475.89</text>
+<text x="586.00" y="699" font-size="16" fill="#00786c" text-anchor="start" font-weight="400">Custom 分步</text>
+<rect x="715.00" y="687" width="53.25" height="14" rx="2" fill="#00786c"/>
+<rect x="765.38" y="693" width="3.28" height="2" rx="0" fill="#15273f"/>
+<rect x="765.38" y="693" width="2.88" height="2" rx="0" fill="#ffffff"/>
+<rect x="764.38" y="689" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="767.66" y="689" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="699" font-size="16" fill="#15273f" text-anchor="end" font-weight="400">482.45</text>
+<text x="586.00" y="732" font-size="16" fill="#245bc3" text-anchor="start" font-weight="700">cuBLAS 融合</text>
+<rect x="715.00" y="720" width="46.20" height="14" rx="2" fill="#245bc3"/>
+<rect x="755.92" y="726" width="7.18" height="2" rx="0" fill="#15273f"/>
+<rect x="755.92" y="726" width="5.29" height="2" rx="0" fill="#ffffff"/>
+<rect x="754.92" y="722" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="762.09" y="722" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="732" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">418.55</text>
+<text x="586.00" y="765" font-size="16" fill="#00786c" text-anchor="start" font-weight="700">Custom 融合</text>
+<rect x="715.00" y="753" width="45.81" height="14" rx="2" fill="#00786c"/>
+<rect x="756.64" y="759" width="4.57" height="2" rx="0" fill="#15273f"/>
+<rect x="756.64" y="759" width="4.17" height="2" rx="0" fill="#ffffff"/>
+<rect x="755.64" y="755" width="2.00" height="10" rx="0" fill="#15273f"/>
+<rect x="760.22" y="755" width="2.00" height="10" rx="0" fill="#15273f"/>
+<text x="1081.00" y="765" font-size="16" fill="#15273f" text-anchor="end" font-weight="700">415.01</text>
+</svg>
