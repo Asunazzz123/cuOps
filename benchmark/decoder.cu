@@ -75,12 +75,12 @@ struct Graph {
 
 void experiment(bench::Suite& b, const tf::Config& c, int total, const std::string& name,
                 std::optional<Quant> fmt = std::nullopt) {
-    const int group = 32;
+    const int group = b.config.decoder_group;
     auto w = fixture::weights(c);
     Storage gpu(c, w, fmt, group, b.stream);
     if (fmt) fixture::quantize_model(c, w, group, *fmt);
     std::vector<int> ids(c.batch * total);
-    for (int i = 0; i < int(ids.size()); ++i) ids[i] = (i * 13 + 7) % c.vocab;
+    for (int i = 0; i < int(ids.size()); ++i) ids[i] = int((std::size_t(i) * 13 + 7) % c.vocab);
     const auto reference = tf::ref::decoder(c, w, ids, total);
     Buffer<half> cache(c.cache_size()), scratch(c.workspace_size(total));
     Buffer<float> scores(std::size_t(c.batch) * total * c.heads * total);
@@ -97,10 +97,11 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
         input.upload(fixture::chunk(ids, c.batch, 1, offset, seq), b.stream);
         const auto expected = fixture::chunk(reference, c.batch, c.vocab, offset, seq);
         Buffer<half> output(expected.size());
-        auto forward = [&] {
+        auto execute = [&](tf::FlashDecodeWorkspace flash) {
             tf::decoder(c, gpu.model, b.handle, input.data(), seq, offset, cache.data(),
-                        scratch.data(), output.data(), b.stream, split ? scores.data() : nullptr);
+                        scratch.data(), output.data(), b.stream, split ? scores.data() : nullptr, flash);
         };
+        auto forward = [&] { execute({}); };
         auto verify = [&](const std::string& label, auto fn) {
             // A graph replay must construct its own intermediates. Preserve
             // just the earlier KV history, never the result of eager warmup.
@@ -122,6 +123,14 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
             // every replay overwrites the same cache slice, never advances it.
             Graph graph(b.stream, forward);
             verify("fused_graph", [&] { CUDA_CHECK(cudaGraphLaunch(graph.exec, b.stream)); });
+            if (seq == 1) {
+                const int parts = tf::flash_decode_splits(c.batch, c.heads, c.kv_heads, offset+1);
+                Buffer<float> tmp(tf::flash_decode_workspace_floats(c.batch, c.heads, c.dim, parts));
+                auto decode = [&] { execute({tmp.data(), tmp.size(), parts}); };
+                verify("gqa_flash", decode);
+                Graph flash_graph(b.stream, decode);
+                verify("gqa_flash_graph", [&] { CUDA_CHECK(cudaGraphLaunch(flash_graph.exec, b.stream)); });
+            }
         }
     };
     for (bool split : {true, false}) {
@@ -134,15 +143,13 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
-        auto cases = [&](tf::Config c, int tokens) {
-            experiment(b, c, tokens, "fp16");
-            experiment(b, c, tokens, "w8a16", Quant::Int8);
-            experiment(b, c, tokens, "w4a16", Quant::Int4);
-            experiment(b, c, tokens, "e4m3_a16", Quant::FP8);
-            experiment(b, c, tokens, "e2m1_a16", Quant::FP4);
-        };
-        cases({2, 11, 4, 2, 6, 37, 19, 2}, 7);
-        if (!b.quick) cases({1, 160, 4, 2, 32, 256, 512, 2}, 129);
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
+        const auto& c = inputs.decoder;
+        const int tokens = inputs.tokens;
+        experiment(b, c, tokens, "fp16");
+        experiment(b, c, tokens, "w8a16", Quant::Int8);
+        experiment(b, c, tokens, "w4a16", Quant::Int4);
+        experiment(b, c, tokens, "e4m3_a16", Quant::FP8);
+        experiment(b, c, tokens, "e2m1_a16", Quant::FP4);
     });
 }

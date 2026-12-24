@@ -18,8 +18,14 @@ void Projection::operator()(cublasHandle_t handle, const half* in, half* out,
 // Non-null scores [B,S,H,offset+S] selects the unfused comparison path.
 void decoder(const Config& c, const DeviceModel& model, cublasHandle_t handle,
              const int* ids, int seq, int offset, half* cache, half* workspace,
-             half* logits, cudaStream_t stream, float* scores) {
+             half* logits, cudaStream_t stream, float* scores, FlashDecodeWorkspace flash) {
     c.validate(seq, offset);
+    if (flash.splits) {
+        const auto need = flash_decode_workspace_floats(c.batch, c.heads, c.dim, flash.splits);
+        if (seq != 1 || scores || flash.splits > offset+1 ||
+            (need && (!flash.data || flash.floats < need)))
+            throw std::invalid_argument("invalid decoder flash workspace or sequence");
+    }
     if (!cache || !workspace || !logits || model.layers.size() != std::size_t(c.depth))
         throw std::invalid_argument("invalid decoder buffers or layer count");
     const int m = c.batch * seq, h = c.hidden(), kv = c.kv();
@@ -61,8 +67,12 @@ void decoder(const Config& c, const DeviceModel& model, cublasHandle_t handle,
         } else {
             rope_append_kv(q, k, v, q, ck, cv, c.batch, seq, c.capacity, c.heads,
                            c.kv_heads, c.dim, offset, c.theta, stream);
-            attention(q, ck, cv, attn, c.batch, seq, offset + seq, c.heads,
-                      c.kv_heads, c.dim, true, stream, c.capacity);
+            if (flash.splits)
+                flash_decode(q, ck, cv, attn, c.batch, offset + 1, c.heads, c.kv_heads,
+                             c.dim, flash, stream, c.capacity);
+            else
+                attention(q, ck, cv, attn, c.batch, seq, offset + seq, c.heads,
+                          c.kv_heads, c.dim, true, stream, c.capacity);
         }
         w.o(handle, attn, q, m, h, h, stream);
         residual(w.ffn_norm);

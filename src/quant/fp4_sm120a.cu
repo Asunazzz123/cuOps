@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/fp4_sm120a.h"
 #include "cuops/arch/sm120a.cuh"
 #include "cuda_check.cuh"
@@ -8,7 +9,7 @@
 namespace cuops::tf::fp4 {
 
 namespace detail {
-constexpr int warps = 4;
+constexpr int warps = kernels::mma_warps;
 
 // One warp per M16 N8 tile. All lanes execute every MMA. Each K64 step reads
 // 4 X registers, 2 W registers and one scale register per operand and lane.
@@ -73,8 +74,8 @@ void decode(View a, half* output, int rows, int k, cudaStream_t stream) {
     if (!a.data || !a.scales || !output || rows <= 0 || k <= 0 || k % 64)
         throw std::invalid_argument("invalid FP4 decode request");
     const std::size_t words = std::size_t(rows) * (k / 8);
-    const auto blocks = std::min<std::size_t>(65535, 1 + (words - 1) / 128);
-    detail::decode_kernel<<<unsigned(blocks), 128, 0, stream>>>(a, output, words);
+    const auto blocks = std::min<std::size_t>(65535, 1 + (words - 1) / kernels::quant_threads);
+    detail::decode_kernel<<<unsigned(blocks), kernels::quant_threads, 0, stream>>>(a, output, words);
     CUDA_CHECK(cudaGetLastError());
 }
 

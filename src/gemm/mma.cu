@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/mma.h"
 #include "cuops/arch/mma.cuh"
 #include "cuda_check.cuh"
@@ -10,7 +11,7 @@ namespace cuops::tf {
 namespace mma_detail {
 
 using Byte = std::uint8_t;
-constexpr int warps = 4;
+constexpr int warps = kernels::mma_warps;
 
 // One warp computes a 16x8 tile. Keep the raw register mapping visible:
 // four A registers and two B registers per lane, four accumulator values.

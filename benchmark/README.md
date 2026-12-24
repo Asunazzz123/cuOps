@@ -6,6 +6,7 @@
 |---|---|---|
 | cpu | 无 | C++ 对照测试和量化实验 |
 | a800 | 80 | CUDA 12.0+，不发射原生 FP8/FP4 MMA |
+| rtx4060 | 89 | CUDA 12.0+，FP8 MMA 需要 CUDA 12.4+ |
 | pro6000 | 120 | CUDA 12.8+，另生成独立的 120a FP4 可执行文件 |
 | dual | 80 和 120 | CUDA 12.8+，默认仅包含两卡均可启动的程序 |
 
@@ -19,6 +20,7 @@ nvcc --version
 # 在目标卡上选择对应的一行。先跑 quick，再测完整形状
 CUDA_VISIBLE_DEVICES=0 benchmark/run.sh pro6000 --quick
 CUDA_VISIBLE_DEVICES=0 benchmark/run.sh pro6000 --warmup 10 --repeats 50 --samples 21
+CUDA_VISIBLE_DEVICES=0 benchmark/run.sh rtx4060 --warmup 10 --repeats 50 --samples 21
 CUDA_VISIBLE_DEVICES=0 benchmark/run.sh a800 --warmup 10 --repeats 50 --samples 21
 
 # 已有本地 CUTLASS checkout 时，加入一个 Sm80 TensorOp 对照
@@ -27,17 +29,20 @@ CUTLASS_ROOT=/path/to/cutlass JOBS=2 benchmark/run.sh dual --quick
 
 脚本串行执行各套实验，记录 Git 状态、GPU、CUDA 和 CMake 信息。数值校验结果、跳过原因和误差写入各自的 .log。一个套件失败会返回非零，失败的输出保留为 .part。全部成功才生成 all.csv。建议同一块空闲卡上重复三遍，分开保存并检查波动。不要将不同设备或不同精度的比值当成一次融合的收益。
 
-仅调试一个算子时可直接构建并运行对应目标。
+每次运行会备份设备、通用内核、运行时 YAML 和实际生成的 `kernels.hpp`，传入 `--config` 时也保存覆盖文件。详见[设备与内核配置](../README.md#设备与内核配置)。仅调试一个算子时可直接构建并运行对应目标。
 
 ```sh
 cmake --preset pro6000
 cmake --build build/pro6000 --parallel 2
 ctest --test-dir build/pro6000 -L gpu --output-on-failure
+build/pro6000/benchmark/bench_attention --quick --check-only --config tests/attention_gemm.yaml
 build/pro6000/benchmark/bench_decoder --quick
 build/pro6000/benchmark/bench_quant --samples 21 > quant.csv
 ```
 
 ## 对照实验
+
+当前 `bench_attention` 还会比较独立 Warp 与 Block Online Softmax，测试自定义 GEMM 和 cuBLAS，并在 KV 长度为 128、256、2048、4096 时测试融合掩码、Softmax 和类型转换。单 token 时增加 GQA Flash-Decoding，多段时另测单段对照。`bench_decoder` 单步增加 `gqa_flash` 和 `gqa_flash_graph`。下方历史 PRO 6000 记录中的 252 项仅适用于旧版本。
 
 | 程序 | 控制变量与输入 | 计时边界 |
 |---|---|---|

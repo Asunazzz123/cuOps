@@ -1,5 +1,6 @@
 #pragma once
 #include "cuda_profile.cuh"
+#include "cuops/settings.hpp"
 
 #include <cublas_v2.h>
 #include <cuda_fp16.h>
@@ -88,14 +89,16 @@ inline void blas_check(cublasStatus_t rc) {
         throw std::runtime_error("cuBLAS setup failed: " + std::to_string(static_cast<int>(rc)));
 }
 
-struct Suite {
+struct Suite : Timing {
+    const RuntimeSettings& config;
+    bool check_only = false;
     cudaStream_t stream{};
     cublasHandle_t handle{};
-    bool quick = false;
-    int warmup = 5, repeats = 20, samples = 7;
     cudaDeviceProp device{};
     int runtime{}, driver{};
-    Suite() {
+    Suite(const RuntimeSettings& settings, bool quick_run)
+        : Timing(quick_run ? settings.quick_benchmark : settings.benchmark),
+          config(settings) {
         int id;
         CUDA_CHECK(cudaGetDevice(&id));
         CUDA_CHECK(cudaGetDeviceProperties(&device, id));
@@ -119,6 +122,7 @@ struct Suite {
     // Report percentiles across samples, not the latency of individual launches.
     template<class F>
     void measure(const std::string& op, const std::string& variant, const std::string& shape, F fn) {
+        if (check_only) return;
         const std::string name = op + "/" + variant + "/" + shape;
         if (name.find_first_of(",\n\r") != std::string::npos)
             throw std::invalid_argument("invalid CSV field " + name);
@@ -155,15 +159,22 @@ struct Suite {
 template<class F>
 int run(int argc, char** argv, F cases) {
     try {
-        bool quick = false;
+        bool quick = false, check_only = false;
+        std::string path;
         int warmup = 0, repeats = 0, samples = 0;
         for (int i = 1; i < argc; ++i) {
             std::string arg = argv[i];
             if (arg == "--help") {
-                std::puts("Options: [--quick] [--warmup N] [--repeats N] [--samples N]");
+                std::puts("Options: [--config FILE] [--quick] [--check-only] [--warmup N] [--repeats N] [--samples N]");
                 return 0;
             }
+            if (arg == "--config") {
+                if (++i == argc || !argv[i][0]) throw std::invalid_argument("--config needs a path");
+                path = argv[i];
+                continue;
+            }
             if (arg == "--quick") { quick = true; continue; }
+            if (arg == "--check-only") { check_only = true; continue; }
             int* value = arg == "--warmup" ? &warmup : arg == "--repeats" ? &repeats :
                          arg == "--samples" ? &samples : nullptr;
             if (!value || ++i == argc) throw std::invalid_argument("bad option: " + arg);
@@ -173,14 +184,16 @@ int run(int argc, char** argv, F cases) {
             if (end != str.size() || *value < 1 || *value > 100000)
                 throw std::invalid_argument("expected a count in [1,100000]");
         }
-        Suite b;
-        b.quick = quick;
-        if (quick) b.warmup = b.repeats = b.samples = 1;
+        const auto config = load_settings(path);
+        Suite b(config, quick);
+        b.check_only = check_only;
         if (warmup) b.warmup = warmup;
         if (repeats) b.repeats = repeats;
         if (samples) b.samples = samples;
-        std::puts("gpu,sm,runtime,driver,op,variant,shape,warmup,repeats,samples,min_us,median_us,p90_us");
-        cases(b);
+        if (!check_only)
+            std::puts("gpu,sm,runtime,driver,op,variant,shape,warmup,repeats,samples,min_us,median_us,p90_us");
+        cases(b, config.quick);
+        if (!quick) cases(b, config.extra);
         CUDA_CHECK(cudaStreamSynchronize(b.stream));
         return 0;
     } catch (const std::exception& e) {

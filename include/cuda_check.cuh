@@ -2,6 +2,12 @@
 
 #include <cuda_runtime.h>
 
+#if defined(__INTELLISENSE__) && !defined(__CUDACC__)
+// The host IntelliSense parser does not get CUDA's implicit declarations.
+#include <device_launch_parameters.h>
+void __syncthreads();
+#endif
+
 #include <cstdio>
 #include <cstdlib>
 

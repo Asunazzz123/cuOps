@@ -6,8 +6,12 @@ endif()
 # functions cross object boundaries, so no relocatable device code is needed.
 add_library(cuops_transformer STATIC
     attention/attention.cu
+    attention/online_softmax.cu
+    attention/flash_decode.cu
     attention/rope_kv.cu
     decoder/decoder.cu
+    gemm/gemm.cu
+    gemm/optimized.cu
     gemm/linear.cu
     gemm/wmma.cu
     gemm/mma.cu

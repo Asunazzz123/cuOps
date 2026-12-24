@@ -135,12 +135,7 @@ void run_shape(bench::Suite& b, int m, int n, int k) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
-        run_shape(b, 1, 19, 37);   // partial M, N and K tiles, scalar fallback
-        run_shape(b, 67, 96, 72);  // three K stages, aligned rows and padded edges
-        if (!b.quick) {
-            run_shape(b, 128, 1536, 1024);
-            run_shape(b, 1, 6144, 4096);
-        }
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
+        for (auto [m, n, k] : inputs.linear) run_shape(b, m, n, k);
     });
 }

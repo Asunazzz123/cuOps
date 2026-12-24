@@ -1,4 +1,5 @@
 #include "cuda_profile.cuh"
+#include "cuops/settings.hpp"
 
 #include <cstddef>
 #include <cstdio>
@@ -15,12 +16,10 @@ __global__ void relu_kernel(
     }
 }
 
-int main() {
-    constexpr int length = (1 << 24) + 1;
-    constexpr int threads = 256;
-    constexpr int blocks = (length + threads - 1) / threads;
-    constexpr int repeats = 50;
-    constexpr std::size_t bytes = length * sizeof(float);
+int main(int argc, char** argv) try {
+    const auto [length, repeats, threads] = cuops::example_settings("relu", argc, argv);
+    const int blocks = 1 + (length - 1) / threads;
+    const std::size_t bytes = std::size_t(length) * sizeof(float);
 
     std::vector<float> input(length), output(length);
     for (int i = 0; i < length; ++i) {
@@ -35,7 +34,7 @@ int main() {
         CUDA_CHECK(cudaMemcpy(device_input, input.data(), bytes, cudaMemcpyHostToDevice));
     }
 
-    const float mean_ms = cuops::benchmark_kernel_ms<repeats>("relu", [&](cudaStream_t stream) {
+    const float mean_ms = cuops::benchmark_kernel_ms("relu", repeats, [&](cudaStream_t stream) {
         relu_kernel<<<blocks, threads, 0, stream>>>(device_input, device_output, length);
         CUDA_CHECK(cudaGetLastError());
     });
@@ -55,10 +54,13 @@ int main() {
         }
     }
 
-    std::printf("PASS  N=%d  launches=%d  mean kernel time=%.4f ms\n", length, repeats, mean_ms);
+    std::printf("PASS  N=%d  threads=%d  launches=%d  mean kernel time=%.4f ms\n", length, threads, repeats, mean_ms);
     if (mean_ms > 0.0f) {
         const double bandwidth_gb_s = 2.0 * bytes / (mean_ms * 1.0e6);
         std::printf("Effective bandwidth: %.2f GB/s\n", bandwidth_gb_s);
     }
     return EXIT_SUCCESS;
+} catch (const std::exception& e) {
+    std::fprintf(stderr, "%s\n", e.what());
+    return EXIT_FAILURE;
 }

@@ -91,7 +91,7 @@ static void compare_rows(bench::Suite& b, int rows, int cols, bool edges = false
 static void embedding(bench::Suite& b, int rows, int cols, int vocab, bool edges = false) {
     const auto ht = bench::to_half(bench::random_floats(std::size_t(vocab) * cols, 105));
     std::vector<int> ids(rows);
-    for (int r = 0; r < rows; ++r) ids[r] = (r * 43) % vocab;
+    for (int r = 0; r < rows; ++r) ids[r] = int((std::size_t(r) * 43) % vocab);
     if (edges) {
         ids[1] = -1;
         ids[2] = vocab;
@@ -138,18 +138,9 @@ static void greedy(bench::Suite& b, int rows, int vocab, bool edges = false) {
 }
 
 int main(int argc, char** argv) {
-    return bench::run(argc, argv, [](bench::Suite& b) {
-        compare_rows(b, 3, 1, true);
-        compare_rows(b, 7, 513, true);
-        embedding(b, 8, 37, 19, true);
-        greedy(b, 1, 1);
-        greedy(b, 7, 529, true);
-        if (!b.quick) {
-            compare_rows(b, 1, 4096);
-            compare_rows(b, 256, 4096);
-            compare_rows(b, 128, 11008);
-            embedding(b, 256, 1024, 4096);
-            greedy(b, 8, 128256);
-        }
+    return bench::run(argc, argv, [](bench::Suite& b, const cuops::Cases& inputs) {
+        for (auto [rows, cols, edges] : inputs.rows) compare_rows(b, rows, cols, edges);
+        for (auto [rows, cols, vocab, edges] : inputs.embedding) embedding(b, rows, cols, vocab, edges);
+        for (auto [rows, vocab, edges] : inputs.greedy) greedy(b, rows, vocab, edges);
     });
 }

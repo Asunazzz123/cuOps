@@ -1,0 +1,21 @@
+# Build-time defaults. Device profiles may override individual keys.
+pointwise_threads: 256
+quant_threads: 128
+# Square tile for the custom batched GEMM. Supported sides are 8, 16, 32.
+gemm_tile: 16
+mma_warps: 4
+attention_warps: 4
+attention_split_warps: 8
+attention_split_min_length: 128
+# RoPE, KV append, attention scores and bias + GELU.
+elementwise_threads: 256
+
+# Optimized attention GEMM (Auto only). Explicit benchmark variants keep their tiles.
+gemm_prefill_tile: 64
+gemm_pv_split_min_length: 4096
+# Block online softmax, independent of the warp softmax in materialized attention.
+softmax_threads: 128
+softmax_items: 4
+# GQA: 0 selects the CTA budget heuristic. A fixed count is capped by KV length.
+flash_decode_splits: 0
+flash_decode_target_ctas: 128

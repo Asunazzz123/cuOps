@@ -1,6 +1,6 @@
 #include "cuda_check.cuh"
 #include "cuda_profile.cuh"
-#include "yaml.h"
+#include "cuops/settings.hpp"
 
 #include <cstddef>
 #include <cstdio>
@@ -52,30 +52,10 @@ bool verify(const std::vector<float>& input, const std::vector<float>& output, F
     return true;
 }
 
-int main(int argc, char** argv) {
-    if (argc > 2) {
-        std::fprintf(stderr, "Usage: %s [device.yaml]\n", argv[0]);
-        return EXIT_FAILURE;
-    }
-    const char* path = argc == 2 ? argv[1] : CUOPS_DEFAULT_DEVICE_CONFIG;
-    int threads;
-    try {
-        threads = cuops::Settings(path).get_int("conv1d_threads_per_block");
-    } catch (const std::exception& e) {
-        std::fprintf(stderr, "%s: %s\n", path, e.what());
-        return EXIT_FAILURE;
-    }
-    int device, max_threads;
-    CUDA_CHECK(cudaGetDevice(&device));
-    CUDA_CHECK(cudaDeviceGetAttribute(&max_threads, cudaDevAttrMaxThreadsPerBlock, device));
-    if (threads < 1 || threads > max_threads) {
-        std::fprintf(stderr, "%s: conv1d_threads_per_block must be in [1, %d]\n", path, max_threads);
-        return EXIT_FAILURE;
-    }
-    constexpr int length = (1 << 24) + 1;  // Exercise a partially filled last block.
-    constexpr int repeats = 50;
-    const int blocks = (length + threads - 1) / threads;
-    constexpr std::size_t bytes = length * sizeof(float);
+int main(int argc, char** argv) try {
+    const auto [length, repeats, threads] = cuops::example_settings("conv1d", argc, argv);
+    const int blocks = 1 + (length - 1) / threads;
+    const std::size_t bytes = std::size_t(length) * sizeof(float);
     const Filter filter{{0.0625f, -0.125f, 0.5f, 0.25f, 0.125f}};
 
     std::vector<float> input(length), output(length);
@@ -95,7 +75,7 @@ int main(int argc, char** argv) {
         conv1d<<<blocks, threads, 0, stream>>>(device_input, device_output, length, filter);
         CUDA_CHECK(cudaGetLastError());
     };
-    const float mean_ms = cuops::benchmark_kernel_ms<repeats>("conv1d", launch);
+    const float mean_ms = cuops::benchmark_kernel_ms("conv1d", repeats, launch);
 
     {
         cuops::NvtxRange range("D2H");
@@ -108,7 +88,10 @@ int main(int argc, char** argv) {
     if (!verify(input, output, filter)) {
         return EXIT_FAILURE;
     }
-    std::printf("PASS  N=%d  launches=%d  mean kernel time=%.4f ms\n",
-                length, repeats, mean_ms);
+    std::printf("PASS  N=%d  threads=%d  launches=%d  mean kernel time=%.4f ms\n",
+                length, threads, repeats, mean_ms);
     return EXIT_SUCCESS;
+} catch (const std::exception& e) {
+    std::fprintf(stderr, "%s\n", e.what());
+    return EXIT_FAILURE;
 }

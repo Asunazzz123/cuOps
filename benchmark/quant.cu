@@ -126,13 +126,7 @@ void run_shape(bench::Suite& b, int m, int n, int k, int group) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
-        run_shape(b, 1, 17, 37, 5);      // odd row/group, partial bytes
-        run_shape(b, 5, 35, 267, 129);   // second DP4A iteration, tail group
-        if (!b.quick) {
-            run_shape(b, 1, 1024, 1024, 32);
-            run_shape(b, 1, 1024, 1024, 128);
-            run_shape(b, 64, 1024, 1024, 128);
-        }
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
+        for (auto [m, n, k, group] : inputs.quant) run_shape(b, m, n, k, group);
     });
 }

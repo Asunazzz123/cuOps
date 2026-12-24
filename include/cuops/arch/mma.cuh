@@ -4,6 +4,14 @@
 
 namespace cuops::tf::arch {
 
+// FP16 payloads, FP32 accumulators. All lanes in a warp participate.
+__device__ __forceinline__ void mma_16x8x16(const uint4& a, const uint2& b, float (&c)[4]) {
+    asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 "
+                 "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
+        : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
+        : "r"(a.x), "r"(a.y), "r"(a.z), "r"(a.w), "r"(b.x), "r"(b.y));
+}
+
 // PTX register fragments for one warp, four A words and two B words per lane.
 template<bool FP8, class Acc>
 __device__ __forceinline__ void mma_16x8x32(const unsigned (&a)[4], const unsigned (&b)[2], Acc (&acc)[4]) {

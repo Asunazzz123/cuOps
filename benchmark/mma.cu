@@ -81,7 +81,7 @@ void run_shape(bench::Suite& b, Quant fmt, int m, int n, int k) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
         for (auto fmt : {Quant::Int8, Quant::FP8}) {
             if (!tf::mma_supported(fmt)) {
                 if (fmt == Quant::Int8)
@@ -90,12 +90,7 @@ int main(int argc, char** argv) {
                              b.device.major, b.device.minor);
                 continue;
             }
-            run_shape(b, fmt, 1, 9, 7);
-            run_shape(b, fmt, 17, 13, 35);
-            if (!b.quick) {
-                run_shape(b, fmt, 128, 1536, 1024);
-                run_shape(b, fmt, 1, 1536, 4096);
-            }
+            for (auto [m, n, k] : inputs.mma) run_shape(b, fmt, m, n, k);
         }
     });
 }

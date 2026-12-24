@@ -1,0 +1,68 @@
+# Runtime defaults. --config FILE overrides individual fields, replacing lists.
+conv1d: {length: 16777217, repeats: 50, threads: 256}
+relu: {length: 16777217, repeats: 50, threads: 256}
+benchmark: {warmup: 5, repeats: 20, samples: 7}
+quick_benchmark: {warmup: 1, repeats: 1, samples: 1}
+decoder_group: 32
+study_groups: [16, 32, 64, 128]
+
+# A normal run executes quick cases followed by extra cases.
+# linear, mma, fp4: [M, N, K]    quant: [M, N, K, group]
+# rows, greedy: [rows, cols, edge_checks] (last field is 0 or 1)
+# embedding: [rows, cols, vocab, edge_checks]
+# attention: [batch, seq, kv_len, heads, kv_heads, dim, causal, padding]
+# rope: [batch, seq, heads, kv_heads, dim, capacity, offset, check_in_place]
+quick:
+  linear: [[1, 19, 37], [67, 96, 72]]
+  mma: [[1, 9, 7], [17, 13, 35]]
+  fp4: [[16, 8, 64], [48, 24, 192]]
+  quant: [[1, 17, 37, 5], [5, 35, 267, 129]]
+  rows: [[3, 1, 1], [7, 513, 1]]
+  embedding: [[8, 37, 19, 1]]
+  greedy: [[1, 1, 0], [7, 529, 1]]
+  attention:
+    - [1, 7, 7, 3, 3, 13, 0, 0]
+    - [2, 5, 7, 6, 2, 48, 1, 3]
+    - [2, 1, 131, 4, 1, 65, 1, 7]
+    - [1, 3, 3, 2, 1, 256, 1, 0]
+  rope: [[2, 5, 6, 2, 66, 11, 3, 1]]
+  decoder:
+    batch: 2
+    capacity: 11
+    heads: 4
+    kv_heads: 2
+    dim: 6
+    ffn: 37
+    vocab: 19
+    depth: 2
+    tokens: 7
+    epsilon: 1.0e-5
+    theta: 10000
+
+extra:
+  linear: [[128, 1536, 1024], [1, 6144, 4096]]
+  mma: [[128, 1536, 1024], [1, 1536, 4096]]
+  fp4: [[128, 1024, 1024]]
+  quant: [[1, 1024, 1024, 32], [1, 1024, 1024, 128], [64, 1024, 1024, 128]]
+  rows: [[1, 4096, 0], [256, 4096, 0], [128, 11008, 0]]
+  embedding: [[256, 1024, 4096, 0]]
+  greedy: [[8, 128256, 0]]
+  attention:
+    - [1, 128, 128, 16, 4, 64, 1, 0]
+    - [1, 256, 256, 8, 2, 128, 1, 0]
+    - [1, 1, 2048, 32, 8, 128, 1, 0]
+    - [8, 1, 4096, 16, 4, 128, 1, 0]
+  rope: [[1, 256, 32, 8, 128, 256, 0, 0], [2, 1, 32, 8, 128, 2048, 2047, 0]]
+  # Also used by the CPU quantization study.
+  decoder:
+    batch: 1
+    capacity: 160
+    heads: 4
+    kv_heads: 2
+    dim: 32
+    ffn: 256
+    vocab: 512
+    depth: 2
+    tokens: 129
+    epsilon: 1.0e-5
+    theta: 10000

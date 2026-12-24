@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/quant.h"
 #include "cuops/primitives/quant_codec.cuh"
 #include "cuda_check.cuh"
@@ -6,7 +7,7 @@
 namespace cuops::tf {
 namespace quant_detail {
 
-constexpr int threads = 128;
+constexpr int threads = kernels::quant_threads;
 constexpr int warps = threads / 32;
 constexpr unsigned full = 0xffffffffu;
 
