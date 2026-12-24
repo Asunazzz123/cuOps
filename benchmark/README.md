@@ -72,7 +72,7 @@ cuobjdump --list-elf "$bin/bench_mma"
 cuobjdump --dump-sass "$bin/bench_fp4_sm120a"
 ```
 
-先在 Systems 中找 `op/variant/shape` 下的 `warmup` 和 `timed` 范围。再在 Compute 中检查目标 kernel 的访存、占用率和指令。分析器运行与正式计时分开。将单次运行的 all.csv 载入[交互学习页](../docs/transformer.html)，选择同一算子和形状，再选择基线。
+先在 Systems 中找 `op/variant/shape` 下的 `warmup` 和 `timed` 范围。再在 Compute 中检查目标 kernel 的访存、占用率和指令。分析器运行与正式计时分开。
 
 ## 可以在 CPU 上复现的实验
 
@@ -85,7 +85,7 @@ build/cpu/benchmark/study_quant > /tmp/cuops-study.csv
 
 [quant_study.cpp](quant_study.cpp) 使用种子 17 的随机两层模型、129 个 token 和 512 维输出。CPU 量化再还原权重，参考前向保留 FP32 中间张量。相对 L2 为 ‖logits_q − logits_dense‖₂ / ‖logits_dense‖₂。压缩倍数仅计算投影权重和 LM head，分母包含打包填充和 FP32 缩放值。
 
-[本地记录](quant_study.csv) 中 G=32 的 INT4 编码占 180224 B，缩放占 45056 B，FP16 原始投影占 720896 B，得到 3.2 倍压缩。相对 L2 约 7.67%，129 个位置有 21 个 top-1 改变。权重分布是刻意构造的离散均匀分布，不能由此排列真实模型的量化质量。学习页内嵌同份 CSV，离线打开不需要 HTTP 服务。
+[本地记录](quant_study.csv) 中 G=32 的 INT4 编码占 180224 B，缩放占 45056 B，FP16 原始投影占 720896 B，得到 3.2 倍压缩。相对 L2 约 7.67%，129 个位置有 21 个 top-1 改变。权重分布是刻意构造的离散均匀分布，不能由此排列真实模型的量化质量。
 
 ## 参考与实现选择
 
@@ -128,4 +128,4 @@ done
 
 ### 旧版对照 · `0eb62f1`
 
-同日较早的测试使用驱动 580.82.09，每轮 CPU 7/7 通过、GPU 数值检查 340 项通过，7 个程序的 memcheck 均为 0 个错误。[旧版计时表](../docs/asset/pro6000/three_run_stats.csv) 包含 252 组配置，其中 61 组轮间极差超过中位数的 5%。[旧版时间线](../docs/asset/attention/pipeline.svg)和[逐次发射数据](../docs/asset/attention/trace.csv)仅对比分步与 Online，未包含新增的融合 GEMM 和 GQA Flash-Decoding。
+同日较早的测试使用驱动 580.82.09，每轮 CPU 7/7 通过、GPU 数值检查 340 项通过，7 个程序的 memcheck 均为 0 个错误。[旧版计时表](../docs/asset/pro6000/three_run_stats.csv) 包含 252 组配置，其中 61 组轮间极差超过中位数的 5%。[旧版时间线](../docs/asset/pro6000/pipeline.svg)和[逐次发射数据](../docs/asset/attention/trace.csv)仅对比分步与 Online，未包含新增的融合 GEMM 和 GQA Flash-Decoding。

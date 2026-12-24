@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="368" viewBox="0 0 960 368" font-family="Arial,sans-serif" font-size="16" fill="#182c44">
+<rect width="960" height="368" rx="12" fill="#f5f8fc"/>
+<text x="22" y="32" font-weight="700">RTX PRO 6000   /   GPU timeline</text>
+<rect x="520.00" y="18" width="16.00" height="16" fill="#3565ac"/>
+<text x="542" y="32" font-weight="400">QKᵀ</text>
+<rect x="630.00" y="18" width="16.00" height="16" fill="#de9431"/>
+<text x="652" y="32" font-weight="400">Softmax</text>
+<rect x="740.00" y="18" width="16.00" height="16" fill="#8362b8"/>
+<text x="762" y="32" font-weight="400">PV</text>
+<rect x="850.00" y="18" width="16.00" height="16" fill="#008576"/>
+<text x="872" y="32" font-weight="400">Online</text>
+<text x="22" y="85" font-weight="700">Prefill 128</text>
+<text x="146" y="66" font-weight="400">Materialized</text>
+<text x="851" y="66" font-weight="400">35.33 µs</text>
+<rect x="255.00" y="52" width="141.19" height="16" fill="#3565ac"/>
+<rect x="417.61" y="52" width="23.59" height="16" fill="#de9431"/>
+<rect x="463.70" y="52" width="191.99" height="16" fill="#8362b8"/>
+<text x="146" y="93" font-weight="400">Online</text>
+<text x="851" y="93" font-weight="400">51.14 µs</text>
+<rect x="255.00" y="79" width="580.00" height="16" fill="#008576"/>
+<text x="22" y="163" font-weight="700">Prefill 256</text>
+<text x="146" y="144" font-weight="400">Materialized</text>
+<text x="851" y="144" font-weight="400">74.24 µs</text>
+<rect x="255.00" y="130" width="121.09" height="16" fill="#3565ac"/>
+<rect x="383.62" y="130" width="15.58" height="16" fill="#de9431"/>
+<rect x="405.07" y="130" width="238.50" height="16" fill="#8362b8"/>
+<text x="146" y="171" font-weight="400">Online</text>
+<text x="851" y="171" font-weight="400">110.82 µs</text>
+<rect x="255.00" y="157" width="580.00" height="16" fill="#008576"/>
+<text x="22" y="241" font-weight="700">Decode 2048</text>
+<text x="146" y="222" font-weight="400">Materialized</text>
+<text x="851" y="222" font-weight="400">461.01 µs</text>
+<rect x="255.00" y="208" width="103.71" height="16" fill="#3565ac"/>
+<rect x="362.01" y="208" width="7.49" height="16" fill="#de9431"/>
+<rect x="372.28" y="208" width="462.72" height="16" fill="#8362b8"/>
+<text x="146" y="249" font-weight="400">Online</text>
+<text x="851" y="249" font-weight="400">120.58 µs</text>
+<rect x="255.00" y="235" width="151.70" height="16" fill="#008576"/>
+<text x="22" y="319" font-weight="700">Decode 4096</text>
+<text x="146" y="300" font-weight="400">Materialized</text>
+<text x="851" y="300" font-weight="400">913.92 µs</text>
+<rect x="255.00" y="286" width="103.84" height="16" fill="#3565ac"/>
+<rect x="359.85" y="286" width="6.93" height="16" fill="#de9431"/>
+<rect x="367.65" y="286" width="467.35" height="16" fill="#8362b8"/>
+<text x="146" y="327" font-weight="400">Online</text>
+<text x="851" y="327" font-weight="400">238.89 µs</text>
+<rect x="255.00" y="313" width="151.61" height="16" fill="#008576"/>
+</svg>

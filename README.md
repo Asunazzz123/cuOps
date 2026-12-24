@@ -9,8 +9,8 @@
 | 实验与数据 | 主要对照 | 每轮组数 × 每组调用次数 |
 |---|---|---:|
 | [PRO 6000 · `68cf425`](docs/asset/pro6000/68cf425/three_run_stats.csv) | 7 个程序、416 组配置，覆盖 Attention、Softmax、线性层、逐元素算子、量化、MMA、原生 FP4 和两层 Decoder | 21 × 50 |
-| [4060 Laptop · GEMM 专项 · `5fe13af`](https://github.com/Asunazzz123/cuOps/blob/5fe13af26a33844cc9191d9f3d68e3158e28a278/docs/asset/attention/timings.csv) | 4 种 Attention 形状，每种 8 条路径，比较 GEMM 实现和中间算子融合 | 15 × 50 |
-| [4060 Laptop · 解码专项 · `3c5d4db`](https://github.com/Asunazzz123/cuOps/blob/3c5d4dbe463d039936d3c16843e3b22932d97426/docs/asset/attention/flash_decode.csv) | 独立 FP32 Softmax、单 token GQA 的单段与跨线程块分段实现 | 11 × 30 |
+| [4060 Laptop · GEMM 专项 · `5fe13af`](docs/asset/attention/timings.csv) | 4 种 Attention 形状，每种 8 条路径，比较 GEMM 实现和中间算子融合 | 15 × 50 |
+| [4060 Laptop · 解码专项 · `3c5d4db`](docs/asset/attention/flash_decode.csv) | 独立 FP32 Softmax、单 token GQA 的单段与跨线程块分段实现 | 11 × 30 |
 
 各批均使用 CUDA Event，预热 10 次，每组取单次调用的平均耗时，每轮取组间中位数，再取三轮中位数。下表延迟均为 μs，加速比使用同卡、同批、同形状的数据。PRO 6000（SM120，CUDA 13.0）与 4060 Laptop（SM89，CUDA 12.9）的代码版本和采样配置不同，跨卡差异不能单独归因于硬件。
 
@@ -50,6 +50,8 @@
 | PRO 6000 · 4096 | 246.85 | 301.72 | 79.84 | 3.09× |
 | 4060 · 4096 | 505.31 | 554.19 | 381.88 | 1.32× |
 
+[4060 延迟图](docs/asset/attention/latency.svg) · [4060 时间线](docs/asset/attention/pipeline.svg) · [逐次发射数据](docs/asset/attention/timeline.csv) · [绘图脚本](benchmark/plot_attention.py)
+
 ### PRO 6000 上的 kernel 时间线
 
 ![PRO 6000 上四组 Attention 的真实 kernel 时间线，比较自定义 GEMM、两种融合路径和 GQA Flash](docs/asset/pro6000/68cf425/pipeline.svg)
@@ -84,6 +86,39 @@
 
 [完整计时表](docs/asset/pro6000/68cf425/three_run_stats.csv) 中有 95/416 项的轮间极差超过中位数的 5%。[测试环境与复现方法](benchmark/README.md#pro-6000-实测记录)中保留了[旧版 252 项结果](docs/asset/pro6000/three_run_stats.csv)和对应时间线。
 
+## 分块 Softmax 与 GQA 解码
+
+- [Block Online Softmax](src/attention/online_softmax.cu) 每个 CTA 处理一行，默认 128 个线程每轮处理 512 列。第一遍按块更新最大值和归一化分母，第二遍写回概率。允许输入输出指针相同，全为负无穷的行输出零。
+- [GQA Flash-Decoding](src/attention/flash_decode.cu) 用连续的 KV 分段和 64 个 token 的小块，每个 CTA 为同一 KV 头的最多 4 个查询头计算 QK、在线归一化和 PV。D=128、每组查询头数为 4 的倍数且 Q/K 满足 16 字节对齐时，QK 使用 Tensor Core。其余形状使用 SIMT，支持 D=1…256。各段共享同一套[在线归一化规则](include/cuops/primitives/online_softmax.cuh)。
+- 多段时，`gqa_split_kernel` 按查询头写出各段的 FP32 分子向量、最大值和分母。`gqa_merge_kernel` 以所有段的最大值为基准，按 `exp(段最大值 - 全局最大值)` 重缩放各段分子与分母，分别求和后相除。工作区为 `B × H × splits × (D + 2)` 个 float，无需写出整行分数或概率。单段直接输出，工作区为零。
+
+调用者按 [Attention 接口](include/cuops/ops/attention.h) 在计时或 CUDA Graph 捕获前分配工作区。K/V 布局为 `[B, capacity, KV, D]`，读取前 L 个 token。以下示例的 `scratch` 指向至少 `n` 个 float 的独立设备内存，n 为零时可传空指针。
+
+```cpp
+namespace tf = cuops::tf;
+tf::block_online_softmax(logits, probabilities, rows, cols, stream);
+const int splits = tf::flash_decode_splits(B, H, KV, L);
+const auto n = tf::flash_decode_workspace_floats(B, H, D, splits);
+tf::FlashDecodeWorkspace flash{scratch, n, splits};
+tf::flash_decode(q, k, v, out, B, L, H, KV, D, flash, stream, capacity);
+```
+
+[Decoder](src/decoder/decoder.cu) 默认保留 Online 路径。单 token 解码时用 `L = offset + 1` 计算分段数，将最后两个参数设为 `nullptr, flash` 即可启用。不同层在同一 stream 上复用工作区。[Decoder 测试](benchmark/decoder.cu) 覆盖直接执行及 CUDA Graph 回放。
+
+### 复现与检查
+
+在仓库根目录构建并执行以下命令。三轮计时分别保存标准输出，测试程序将校验日志写到标准错误。
+
+```sh
+cmake --preset rtx4060
+cmake --build build/rtx4060 --target bench_attention bench_decoder
+ctest --test-dir build/rtx4060 -R 'gpu_(attention|decoder)' --output-on-failure
+build/rtx4060/benchmark/bench_attention --warmup 10 --samples 11 --repeats 30
+build/rtx4060/benchmark/bench_decoder --check-only
+```
+
+在 Nsight Systems 中查找 `attention/gqa_flash` 下的 `timed` 范围。多段解码依次发射 `gqa_split_kernel` 和 `gqa_merge_kernel`，单段对照 `attention/gqa_single` 只发射前者。独立 Softmax 对照使用 `softmax/warp` 和 `softmax/block_online`。
+
 ## 本地运行
 
 CPU 对照测试与量化误差实验使用 CMake 3.25+、C++17 和 yaml-cpp 0.8，无需 CUDA 或 Python。缺少 yaml-cpp 时 CMake 会下载源码，离线可指定 `-DFETCHCONTENT_SOURCE_DIR_YAML-CPP=/path/to/yaml-cpp`。
@@ -103,7 +138,7 @@ benchmark/run.sh rtx4060 --quick
 benchmark/run.sh pro6000 --quick
 ```
 
-去掉 `--quick` 可跑完整形状。结果保存在 `benchmark/results/<本次目录>/all.csv`，可在[交互学习页](docs/transformer.html)末尾本地打开。仓库内的 [quant_study.csv](benchmark/quant_study.csv) 是 CPU 合成模型的量化误差实验。
+去掉 `--quick` 可跑完整形状。结果保存在 `benchmark/results/<本次目录>/all.csv`。仓库内的 [quant_study.csv](benchmark/quant_study.csv) 是 CPU 合成模型的量化误差实验。
 
 ## 设备与内核配置
 

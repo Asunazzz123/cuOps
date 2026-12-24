@@ -60,4 +60,4 @@ if ((check_only)); then echo "Checks passed. Logs in $out"; exit 0; fi
 # Publish the combined table only after every correctness check has succeeded.
 awk 'NR==1 || FNR!=1' "$out"/*.csv > "$out/all.tmp"
 mv "$out/all.tmp" "$out/all.csv"
-echo "Load $out/all.csv in docs/transformer.html"
+echo "Results saved to $out/all.csv"
