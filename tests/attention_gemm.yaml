@@ -1,0 +1,7 @@
+# [batch, seq, kv_len, heads, kv_heads, dim, causal, padding]
+quick:
+  attention:
+    - [2, 17, 31, 6, 2, 33, 1, 4]   # GQA, partial tiles and padded KV
+    - [2, 19, 13, 3, 3, 17, 0, 7]   # rectangular, bidirectional MHA
+    - [2, 1, 37, 12, 3, 29, 1, 5]   # decode with multiple KV groups
+    - [1, 1, 1, 1, 1, 1, 0, 0]      # smallest valid matrix

@@ -1,0 +1,3 @@
+# GeForce RTX 4060 / RTX 4060 Laptop. CUDA 12.4 enables the FP8 MMA path.
+cuda_architecture: 89
+cuda_toolkit_min_version: 12.0

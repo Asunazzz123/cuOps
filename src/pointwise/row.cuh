@@ -1,11 +1,12 @@
 #pragma once
 
+#include "cuops/kernels.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <stdexcept>
 
 namespace cuops::tf::row_detail {
-constexpr int threads = 256;
+constexpr int threads = kernels::pointwise_threads;
 
 inline std::size_t elements(int rows, int cols, const void* in, const void* out) {
     if (rows <= 0 || cols <= 0 || !in || !out) throw std::invalid_argument("invalid tensor");

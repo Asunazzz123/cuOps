@@ -7,15 +7,17 @@
       "binaryDir": "${sourceDir}/build/${presetName}",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CUOPS_BUILD_YAML": "OFF",
         "BUILD_TESTING": "ON"
       }
     },
     { "name": "cpu", "inherits": "lab", "cacheVariables": { "CUOPS_BUILD_CUDA": "OFF" } },
     { "name": "a800", "inherits": "lab", "cacheVariables": {
-      "CUOPS_DEVICE_CONFIG": "${sourceDir}/setting/conv/sm80.yaml", "CMAKE_CUDA_ARCHITECTURES": "80"
+      "CUOPS_DEVICE_CONFIG": "${sourceDir}/setting/device/sm80.yaml"
     } },
-    { "name": "pro6000", "inherits": "lab", "cacheVariables": { "CMAKE_CUDA_ARCHITECTURES": "120", "CUOPS_SM120A_FP4": "ON" } },
+    { "name": "rtx4060", "inherits": "lab", "cacheVariables": {
+      "CUOPS_DEVICE_CONFIG": "${sourceDir}/setting/device/sm89.yaml"
+    } },
+    { "name": "pro6000", "inherits": "lab", "cacheVariables": { "CUOPS_DEVICE_CONFIG": "${sourceDir}/setting/device/sm120.yaml", "CUOPS_SM120A_FP4": "ON" } },
     { "name": "dual", "inherits": "lab", "cacheVariables": { "CMAKE_CUDA_ARCHITECTURES": "80;120" } }
   ]
 }

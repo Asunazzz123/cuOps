@@ -1,0 +1,2 @@
+cuda_architecture: 120
+cuda_toolkit_min_version: 12.8

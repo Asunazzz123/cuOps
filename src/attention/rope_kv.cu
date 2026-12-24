@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/attention.h"
 #include "cuops/attention_shape.hpp"
 #include "cuda_check.cuh"
@@ -8,6 +9,7 @@
 // All GPU tensors use distinct contiguous storage, except the documented
 // in-place RoPE/softmax. Inputs should be finite (softmax also accepts -inf).
 namespace cuops::tf {
+using kernels::elementwise_threads;
 namespace attn_detail {
 
 __device__ inline void rotate(const half* pair, half* out, float s, float c) {
@@ -62,7 +64,7 @@ void rope_out(const half* q, const half* k, half* out_q, half* out_k, int batch,
     const auto n = attn_detail::rope_pairs(q, k, batch, seq, heads, kv_heads, dim, offset, theta);
     attn_detail::require(out_q && out_k && out_q != out_k && out_q != k && out_k != q,
                          "invalid RoPE outputs");
-    attn_detail::rotate_kernel<false><<<attn_detail::blocks(n, 256), 256, 0, stream>>>(
+    attn_detail::rotate_kernel<false><<<attn_detail::blocks(n, elementwise_threads), elementwise_threads, 0, stream>>>(
         q, k, nullptr, out_q, out_k, nullptr, n, seq, 0, heads, kv_heads, dim, offset, theta);
     CUDA_CHECK(cudaGetLastError());
 }
@@ -82,7 +84,7 @@ void rope_append_kv(const half* q, const half* k, const half* v, half* out_q,
     attn_detail::append_count(k, v, cache_k, cache_v, batch, seq, capacity, kv_heads, dim, offset);
     attn_detail::require(out_q && out_q != k && out_q != v && out_q != cache_k && out_q != cache_v,
                          "invalid RoPE query output");
-    attn_detail::rotate_kernel<true><<<attn_detail::blocks(n, 256), 256, 0, stream>>>(
+    attn_detail::rotate_kernel<true><<<attn_detail::blocks(n, elementwise_threads), elementwise_threads, 0, stream>>>(
         q, k, v, out_q, cache_k, cache_v, n, seq, capacity, heads, kv_heads, dim, offset, theta);
     CUDA_CHECK(cudaGetLastError());
 }
@@ -94,7 +96,7 @@ void append_kv(const half* k, const half* v, half* cache_k, half* cache_v,
     const auto n = attn_detail::append_count(k, v, cache_k, cache_v, batch, seq,
                                              capacity, kv_heads, dim, offset);
     const auto width = std::size_t(kv_heads) * dim;
-    attn_detail::append_kernel<<<attn_detail::blocks(n, 256), 256, 0, stream>>>(
+    attn_detail::append_kernel<<<attn_detail::blocks(n, elementwise_threads), elementwise_threads, 0, stream>>>(
         k, v, cache_k, cache_v, n, seq * width, capacity * width, offset * width);
     CUDA_CHECK(cudaGetLastError());
 }

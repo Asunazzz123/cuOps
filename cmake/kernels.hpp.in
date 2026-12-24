@@ -1,0 +1,12 @@
+#pragma once
+
+namespace cuops::kernels {
+inline constexpr int pointwise_threads = @pointwise_threads@;
+inline constexpr int quant_threads = @quant_threads@;
+inline constexpr int gemm_tile = @gemm_tile@;
+inline constexpr int mma_warps = @mma_warps@;
+inline constexpr int attention_warps = @attention_warps@;
+inline constexpr int attention_split_warps = @attention_split_warps@;
+inline constexpr int attention_split_min_length = @attention_split_min_length@;
+inline constexpr int elementwise_threads = @elementwise_threads@;
+}  // namespace cuops::kernels

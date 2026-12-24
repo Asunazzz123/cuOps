@@ -69,11 +69,9 @@ void run_shape(bench::Suite& b, int m, int n, int k) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
         if (b.device.major != 12 || b.device.minor != 0)
             throw std::runtime_error("this FP4 executable requires a compute capability 12.0 GPU");
-        run_shape(b, 16, 8, 64);
-        run_shape(b, 48, 24, 192);
-        if (!b.quick) run_shape(b, 128, 1024, 1024);
+        for (auto [m, n, k] : inputs.fp4) run_shape(b, m, n, k);
     });
 }

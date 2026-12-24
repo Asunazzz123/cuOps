@@ -1,4 +1,5 @@
 #include "bench.cuh"
+#include "attention_gemm.cuh"
 #include "cuops/ops/attention.h"
 #include "cuops/attention_ref.hpp"
 
@@ -89,7 +90,7 @@ static void compare(bench::Suite& b, int batch, int seq, int len, int h, int kv,
                        bench::to_float(host_v).data(), expected.data(),
                        batch, seq, len, h, kv, dim, causal, capacity);
 
-    Buffer<half> q(nq), k(nkv), v(nkv), separate(nq), fused(nq);
+    Buffer<half> q(nq), k(nkv), v(nkv), separate(nq), fused(nq), baseline(nq);
     Buffer<float> scores(rows * len);
     q.upload(host_q, b.stream);
     k.upload(host_k, b.stream);
@@ -106,29 +107,38 @@ static void compare(bench::Suite& b, int batch, int seq, int len, int h, int kv,
         " L=" + std::to_string(len) + " H=" + std::to_string(h) + " KV=" + std::to_string(kv) +
         " D=" + std::to_string(dim) + " capacity=" + std::to_string(capacity) +
         " causal=" + std::to_string(causal);
-    materialized();
-    online();
-    bench::check("materialized " + shape, separate.download(b.stream), expected, 6e-4f, 1e-3f);
-    bench::check("online " + shape, fused.download(b.stream), expected, 6e-4f, 1e-3f);
+    bench::GemmAttention gemm(b, q.data(), k.data(), v.data(), baseline.data(), scores.data(),
+                              batch, seq, len, h, kv, dim, causal, capacity);
+    auto custom = [&] { gemm.run(bench::GemmBackend::Custom); };
+    auto cublas = [&] { gemm.run(bench::GemmBackend::Cublas); };
+    {
+        cuops::NvtxRange verify(("verify/attention/" + shape).c_str());
+        materialized();
+        online();
+        bench::check("materialized " + shape, separate.download(b.stream), expected, 6e-4f, 1e-3f);
+        bench::check("online " + shape, fused.download(b.stream), expected, 6e-4f, 1e-3f);
+        auto verify_gemm = [&](const std::string& name, auto launch) {
+            // Poison reused storage so an incomplete GEMM cannot pass on stale results.
+            CUDA_CHECK(cudaMemsetAsync(scores.data(), 0xff, scores.size() * sizeof(float), b.stream));
+            CUDA_CHECK(cudaMemsetAsync(baseline.data(), 0xff, nq * sizeof(half), b.stream));
+            launch();
+            bench::check(name + " " + shape, baseline.download(b.stream), expected, 6e-4f, 1e-3f);
+        };
+        verify_gemm("custom_gemm", custom);
+        verify_gemm("cublas", cublas);
+    }
     b.measure("attention", "materialized", shape, materialized);
     b.measure("attention", "online", shape, online);
+    b.measure("attention", "custom_gemm", shape, custom);
+    b.measure("attention", "cublas", shape, cublas);
 }
 
 int main(int argc, char** argv) {
-    return bench::run(argc, argv, [](bench::Suite& b) {
-        check_softmax(b);
-        compare_rope_kv(b, 2, 5, 6, 2, 66, 11, 3, true);
-        compare(b, 1, 7, 7, 3, 3, 13, false);  // bidirectional MHA, tail warp
-        compare(b, 2, 5, 7, 6, 2, 48, true, 3);  // chunked GQA, padded cache
-        compare(b, 2, 1, 131, 4, 1, 65, true, 7);  // MQA decode, split KV
-        compare(b, 1, 3, 3, 2, 1, 256);
-        if (!b.quick) {
-            compare_rope_kv(b, 1, 256, 32, 8, 128, 256, 0);
-            compare_rope_kv(b, 2, 1, 32, 8, 128, 2048, 2047);
-            compare(b, 1, 128, 128, 16, 4, 64);
-            compare(b, 1, 256, 256, 8, 2, 128);
-            compare(b, 1, 1, 2048, 32, 8, 128);
-            compare(b, 8, 1, 4096, 16, 4, 128);
-        }
+    return bench::run(argc, argv, [](bench::Suite& b, const cuops::Cases& inputs) {
+        if (&inputs == &b.config.quick) check_softmax(b);
+        for (auto [batch, seq, h, kv, dim, cap, offset, inplace] : inputs.rope)
+            compare_rope_kv(b, batch, seq, h, kv, dim, cap, offset, inplace);
+        for (auto [batch, seq, len, h, kv, dim, causal, pad] : inputs.attention)
+            compare(b, batch, seq, len, h, kv, dim, causal, pad);
     });
 }

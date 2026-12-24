@@ -75,12 +75,12 @@ struct Graph {
 
 void experiment(bench::Suite& b, const tf::Config& c, int total, const std::string& name,
                 std::optional<Quant> fmt = std::nullopt) {
-    const int group = 32;
+    const int group = b.config.decoder_group;
     auto w = fixture::weights(c);
     Storage gpu(c, w, fmt, group, b.stream);
     if (fmt) fixture::quantize_model(c, w, group, *fmt);
     std::vector<int> ids(c.batch * total);
-    for (int i = 0; i < int(ids.size()); ++i) ids[i] = (i * 13 + 7) % c.vocab;
+    for (int i = 0; i < int(ids.size()); ++i) ids[i] = int((std::size_t(i) * 13 + 7) % c.vocab);
     const auto reference = tf::ref::decoder(c, w, ids, total);
     Buffer<half> cache(c.cache_size()), scratch(c.workspace_size(total));
     Buffer<float> scores(std::size_t(c.batch) * total * c.heads * total);
@@ -134,15 +134,13 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
 }  // namespace
 
 int main(int argc, char** argv) {
-    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b) {
-        auto cases = [&](tf::Config c, int tokens) {
-            experiment(b, c, tokens, "fp16");
-            experiment(b, c, tokens, "w8a16", Quant::Int8);
-            experiment(b, c, tokens, "w4a16", Quant::Int4);
-            experiment(b, c, tokens, "e4m3_a16", Quant::FP8);
-            experiment(b, c, tokens, "e2m1_a16", Quant::FP4);
-        };
-        cases({2, 11, 4, 2, 6, 37, 19, 2}, 7);
-        if (!b.quick) cases({1, 160, 4, 2, 32, 256, 512, 2}, 129);
+    return cuops::bench::run(argc, argv, [](cuops::bench::Suite& b, const cuops::Cases& inputs) {
+        const auto& c = inputs.decoder;
+        const int tokens = inputs.tokens;
+        experiment(b, c, tokens, "fp16");
+        experiment(b, c, tokens, "w8a16", Quant::Int8);
+        experiment(b, c, tokens, "w4a16", Quant::Int4);
+        experiment(b, c, tokens, "e4m3_a16", Quant::FP8);
+        experiment(b, c, tokens, "e2m1_a16", Quant::FP4);
     });
 }

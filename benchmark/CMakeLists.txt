@@ -1,4 +1,9 @@
 if(BUILD_TESTING)
+    add_executable(test_settings_cpu ${PROJECT_SOURCE_DIR}/tests/settings_cpu.cpp)
+    target_link_libraries(test_settings_cpu PRIVATE cuops_yaml)
+    add_test(NAME cpu_settings COMMAND test_settings_cpu)
+    set_tests_properties(cpu_settings PROPERTIES LABELS cpu)
+
     foreach(suite IN ITEMS attention linear pointwise quant decoder mma fp4)
         add_executable(test_${suite}_cpu ${PROJECT_SOURCE_DIR}/tests/${suite}_cpu.cpp)
         target_compile_features(test_${suite}_cpu PRIVATE cxx_std_17)
@@ -9,6 +14,7 @@ if(BUILD_TESTING)
 endif()
 
 add_executable(study_quant quant_study.cpp)
+target_link_libraries(study_quant PRIVATE cuops_yaml)
 target_compile_features(study_quant PRIVATE cxx_std_17)
 target_include_directories(study_quant PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
@@ -18,13 +24,19 @@ endif()
 
 foreach(suite IN ITEMS attention linear pointwise quant mma decoder)
     add_executable(bench_${suite} ${suite}.cu)
-    target_link_libraries(bench_${suite} PRIVATE cuops_transformer)
+    target_link_libraries(bench_${suite} PRIVATE cuops_transformer cuops_yaml)
     target_compile_options(bench_${suite} PRIVATE $<$<COMPILE_LANG_AND_ID:CUDA,NVIDIA>:-lineinfo>)
     if(BUILD_TESTING)
         add_test(NAME gpu_${suite} COMMAND bench_${suite} --quick)
         set_tests_properties(gpu_${suite} PROPERTIES LABELS gpu RUN_SERIAL TRUE)
     endif()
 endforeach()
+
+if(BUILD_TESTING)
+    add_test(NAME gpu_attention_gemm COMMAND bench_attention --quick --check-only
+        --config "${PROJECT_SOURCE_DIR}/tests/attention_gemm.yaml")
+    set_tests_properties(gpu_attention_gemm PROPERTIES LABELS gpu RUN_SERIAL TRUE)
+endif()
 
 if(CUTLASS_ROOT)
     if(NOT EXISTS "${CUTLASS_ROOT}/include/cutlass/gemm/device/gemm.h")
@@ -39,7 +51,7 @@ endif()
 
 if(TARGET cuops_fp4_sm120a)
     add_executable(bench_fp4_sm120a fp4_sm120a.cu)
-    target_link_libraries(bench_fp4_sm120a PRIVATE cuops_fp4_sm120a CUDA::cublas)
+    target_link_libraries(bench_fp4_sm120a PRIVATE cuops_fp4_sm120a CUDA::cublas cuops_yaml)
     set_target_properties(bench_fp4_sm120a PROPERTIES CUDA_ARCHITECTURES OFF)
     target_compile_options(bench_fp4_sm120a PRIVATE
         -lineinfo --generate-code=arch=compute_120a,code=sm_120a)

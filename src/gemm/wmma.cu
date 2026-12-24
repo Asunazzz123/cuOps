@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/linear.h"
 #include "cuops/linear_shape.hpp"
 #include "cuops/primitives/async_copy.cuh"
@@ -128,8 +129,8 @@ void bias_gelu_inplace(half* y, const half* bias, int m, int n, cudaStream_t str
     if (!y || !bias || y == bias || m <= 0 || n <= 0)
         throw std::invalid_argument("bias_gelu requires Y[M,N] and bias[N]");
     const auto count = std::size_t(m) * n;
-    const int blocks = static_cast<int>(std::min<std::size_t>((count + 255) / 256, 65535));
-    linear_detail::bias_gelu_kernel<<<blocks, 256, 0, stream>>>(y, bias, count, n);
+    const int blocks = static_cast<int>(std::min<std::size_t>(1 + (count - 1) / kernels::elementwise_threads, 65535));
+    linear_detail::bias_gelu_kernel<<<blocks, kernels::elementwise_threads, 0, stream>>>(y, bias, count, n);
     CUDA_CHECK(cudaGetLastError());
 }
 

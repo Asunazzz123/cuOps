@@ -1,0 +1,11 @@
+# Build-time defaults. Device profiles may override individual keys.
+pointwise_threads: 256
+quant_threads: 128
+# Square tile for the custom batched GEMM. Supported sides are 8, 16, 32.
+gemm_tile: 16
+mma_warps: 4
+attention_warps: 4
+attention_split_warps: 8
+attention_split_min_length: 128
+# RoPE, KV append, attention scores and bias + GELU.
+elementwise_threads: 256

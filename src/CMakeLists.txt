@@ -8,6 +8,7 @@ add_library(cuops_transformer STATIC
     attention/attention.cu
     attention/rope_kv.cu
     decoder/decoder.cu
+    gemm/gemm.cu
     gemm/linear.cu
     gemm/wmma.cu
     gemm/mma.cu
