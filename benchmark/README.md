@@ -153,21 +153,17 @@ compute-sanitizer --tool memcheck --error-exitcode 1 build/pro6000/benchmark/ben
 
 ### FP4 与 FP8 的 warp 扫描及对齐读取
 
-以下记录对应 `19a6489`。当前版本已包含自动分派，直接运行上面的命令即可。历史 CSV 用 `suite` 区分通用与对齐实验，两个版本的 FP8 MMA 都标为 `m16n8k32`。
+以下数据来自基于 `19a6489` 的独立实验。历史 CSV 中两种 FP8 MMA 都标为 `m16n8k32`，用 `suite` 区分。当前版本按输入自动分派，计时条目数与历史记录不同。
 
-| 批次 | 复现方式 | 每轮计时条目 |
+| 批次 | 实验设置 | 每轮计时条目 |
 |---|---|---:|
 | default | 形状扫描中的三个程序，10 种 M/N/K 组合，不启用 CUTLASS | 150 |
-| sweep | 在临时设备配置中将 `mma_warps` 分别设为 1、2、4、8、16 并重新编译。使用 `warps.yaml` 和 FP4、FP8 两个程序。只应用下方补丁的 benchmark 部分，为 FP8 增加预解码对照 | 120 |
-| aligned | 在原始源码副本应用完整补丁，使用默认 4 个 warp 和 `shapes.yaml`，只运行 `bench_mma` | 30 |
+| sweep | 使用 [warps.yaml](../docs/asset/pro6000/19a6489/warps.yaml)，将 `mma_warps` 分别设为 1、2、4、8、16 并重新编译，测试 FP4、通用 FP8 和预解码对照 | 120 |
+| aligned | 使用 [shapes.yaml](../docs/asset/pro6000/19a6489/shapes.yaml) 和默认 4 个 warp，仅测试 FP8 对齐读取与两种 cuBLAS 对照 | 30 |
 
-复现历史数据时，将 `cfg` 设为当前仓库中 `docs/asset/pro6000/19a6489` 的绝对路径。分别准备两个 `19a6489` 源码副本，不在当前版本上应用旧补丁。
-
-[实验补丁](../docs/asset/pro6000/19a6489/fp8-aligned.patch) 可在仓库根目录用 `git apply --include=benchmark/mma.cu "$cfg/fp8-aligned.patch"` 提取基准改动，完整实验则在另一份干净副本执行 `git apply "$cfg/fp8-aligned.patch"`。对齐版只支持完整 tile 和 4 字节对齐地址，不能替代含尾部处理的通用实现。FP8 为 E4M3 × E4M3、FP32 累加、FP16 输出。FP4 采用 E2M1 和 UE4M3 块缩放，FP32 输出。
+FP8 使用 E4M3 输入、FP32 累加和 FP16 输出。FP4 使用 E2M1 输入、UE4M3 块缩放和 FP32 输出。独立编译 FP4 时使用 `--generate-code=arch=compute_120a,code=sm_120a`。
 
 三批共 900 个计时条目、1080 项数值检查通过，包括 FP4 操作数解码检查。对齐版另用 `warps.yaml` 的 4 种形状运行 Compute Sanitizer memcheck，报告 0 个错误。反汇编确认 FP8 和 FP4 分别包含 `QMMA.16832.F32.E4M3.E4M3` 与 `OMMA.SF.16864.F32.E2M1.E2M1.UE4M3.4X`。实验覆盖固定缓冲区上的重复调用，未测在线量化或完整生成。
-
-扫描时将 [warps.yaml](../docs/asset/pro6000/19a6489/warps.yaml) 传给 `--config`，每个 `mma_warps` 值都重新构建，分别运行三轮。对齐实验复用形状扫描的 `shapes.yaml`，只运行 FP8。独立编译时 FP4 使用 `--generate-code=arch=compute_120a,code=sm_120a`。
 
 ## Attention 性能对比
 

@@ -56,7 +56,7 @@
 | FP8 E4M3 → FP16，对齐实验 | **6.25** | 14.55 | 8.24 | 1.77× |
 
 - **FP4**　[SM120a 块缩放 MMA](src/quant/fp4_sm120a.cu) 每 16 个元素共享一个缩放值。M=128 时与预解码 cuBLAS 接近。M=512 时原生路径为 14.34 μs，慢于预解码的 10.31 μs，仍快于每次解码的 22.84 μs。
-- **FP8**　[通用 MMA](src/gemm/mma.cu) 每行使用一个 FP32 缩放值，[pack4](include/cuops/mma_layout.hpp) 逐字节检查边界并组装寄存器。[对齐实验](docs/asset/pro6000/19a6489/fp8-aligned.patch) 限定 M、N、K 分别为 16、8、32 的倍数，输入地址按 4 字节对齐，每次直接读取一个 32 位字。相对默认测试的 32.94 μs，实验版降到 8.24 μs（**4.00×**）。表中通用 FP8 的 32.84 μs 来自另加预解码对照的 warp 扫描轮次。
+- **FP8**　[通用 MMA](src/gemm/mma.cu) 每行使用一个 FP32 缩放值，[pack4](include/cuops/mma_layout.hpp) 逐字节检查边界并组装寄存器。[对齐读取路径](src/gemm/mma.cu) 要求 M、N、K 分别为 16、8、32 的倍数，输入地址按 4 字节对齐，每次直接读取一个 32 位字。相对默认测试的 32.94 μs，实验版降到 8.24 μs（**4.00×**）。表中通用 FP8 的 32.84 μs 来自另加预解码对照的 warp 扫描轮次。
 - **比较范围**　FP4 和 FP8 的输入分布、缩放方式和输出精度不同。各自与同一行的 cuBLAS 对照比较，不能由两行的时间比推断硬件峰值。
 
 <details>
@@ -68,7 +68,7 @@
 
 </details>
 
-[权重量化、INT8 与 FP4/FP8 复现](benchmark/README.md#量化与低精度-mma) · [旧版实验补丁（仅用于 19a6489）](docs/asset/pro6000/19a6489/fp8-aligned.patch)
+[权重量化、INT8 与 FP4/FP8 复现](benchmark/README.md#量化与低精度-mma)
 
 ## Attention 性能对比
 
