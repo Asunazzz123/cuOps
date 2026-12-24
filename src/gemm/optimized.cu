@@ -1,4 +1,5 @@
 #include "cuops/ops/gemm.h"
+#include "cuops/arch/mma.cuh"
 #include "cuda_check.cuh"
 
 #include <cuda_fp16.h>
@@ -9,14 +10,6 @@
 namespace cuops::tf {
 namespace {
 namespace wm = nvcuda::wmma;
-
-// FP16 payloads, FP32 accumulators. All lanes in a warp participate.
-__device__ __forceinline__ void mma(const uint4& a, const uint2& b, float (&c)[4]) {
-    asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 "
-                 "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
-        : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
-        : "r"(a.x), "r"(a.y), "r"(a.z), "r"(a.w), "r"(b.x), "r"(b.y));
-}
 
 __device__ __forceinline__ uint4 load_a(const half* p, int pitch, int lane) {
     uint4 a;
@@ -104,7 +97,7 @@ __global__ void tensor_gemm(GemmBatch g) {
                     const int n = wc + 8 * j;
                     const auto b = load_b<QK>(&sm[cur].b[QK ? n : d][QK ? d : n], Panel::PB, lane);
 #pragma unroll
-                    for (int i = 0; i < 2; ++i) mma(a[i], b, c[i][j]);
+                    for (int i = 0; i < 2; ++i) arch::mma_16x8x16(a[i], b, c[i][j]);
                 }
             } else {
                 wm::fragment<wm::matrix_a, 16, 16, 16, half, wm::row_major> a[2];
@@ -165,8 +158,8 @@ __global__ void decode_qk(GemmBatch g) {
         const auto x = *reinterpret_cast<const uint4*>(k + d);
         const auto y = *reinterpret_cast<const uint4*>(k + 8ull*g.ldb + d);
         const auto z = *reinterpret_cast<const uint4*>(q + d);
-        mma(make_uint4(x.x,y.x,x.y,y.y), make_uint2(z.x,z.y), c);
-        mma(make_uint4(x.z,y.z,x.w,y.w), make_uint2(z.z,z.w), c);
+        arch::mma_16x8x16(make_uint4(x.x,y.x,x.y,y.y), make_uint2(z.x,z.y), c);
+        arch::mma_16x8x16(make_uint4(x.z,y.z,x.w,y.w), make_uint2(z.z,z.w), c);
     }
     if (pair < 2) {
         auto* out = static_cast<float*>(g.c[blockIdx.z]) + 2ull*pair*g.ldc + n + row;

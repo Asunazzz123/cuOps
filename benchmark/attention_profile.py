@@ -54,7 +54,7 @@ JOIN StringIds n ON n.id=k.shortName
 JOIN CUPTI_ACTIVITY_KIND_RUNTIME r ON r.correlationId=k.correlationId
 JOIN NVTX_EVENTS t ON t.globalTid=r.globalTid AND t.text='timed' AND r.start BETWEEN t.start AND t.end
 JOIN NVTX_EVENTS p ON p.globalTid=r.globalTid AND t.start BETWEEN p.start AND p.end
-    AND (p.text LIKE 'attention/%' OR p.text LIKE 'rope_kv/%')
+    AND (p.text LIKE 'attention/%' OR p.text LIKE 'rope_kv/%' OR p.text LIKE 'softmax/%')
 LEFT JOIN NVTX_EVENTS g ON g.globalTid=r.globalTid
     AND g.text IN ('cuBLAS/QK', 'cuBLAS/PV', 'custom_gemm/QK', 'custom_gemm/PV')
     AND r.start BETWEEN g.start AND g.end

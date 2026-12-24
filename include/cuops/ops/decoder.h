@@ -4,6 +4,7 @@
 #include <cuda_fp16.h>
 #include <cublas_v2.h>
 #include "cuops/model.hpp"
+#include "cuops/ops/attention.h"
 #include "cuops/quant_format.hpp"
 
 namespace cuops::tf {
@@ -25,8 +26,11 @@ using DeviceModel = Model<const half*, Projection>;
 // The caller initializes the prefix [0,offset) by previous calls and advances
 // offset only after appending this chunk. No allocation, transfer or sync here.
 // Non-null scores [B,S,H,offset+S] selects the unfused comparison path.
+// For a single token, pass flash.splits > 0 and null scores to enable
+// GQA Flash-Decoding. All layers reuse the same scratch on the stream.
 void decoder(const Config& c, const DeviceModel& model, cublasHandle_t handle,
              const int* ids, int seq, int offset, half* cache, half* workspace,
-             half* logits, cudaStream_t stream, float* scores = nullptr);
+             half* logits, cudaStream_t stream, float* scores = nullptr,
+             FlashDecodeWorkspace flash = {});
 
 }  // namespace cuops::tf

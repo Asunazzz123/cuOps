@@ -8,3 +8,7 @@ quick:
     - [1, 64, 128, 4, 1, 64, 1, 5]  # causal offset and padded KV, Tensor Cores
     - [1, 32, 256, 2, 1, 32, 0, 3]  # bidirectional, 32x32 tiles
     - [1, 1, 2048, 4, 1, 128, 1, 1] # grouped decode and split-K
+    - [2, 1, 197, 16, 2, 128, 1, 7] # two query packs per KV, MMA with a split tail
+    - [2, 1, 257, 10, 2, 129, 0, 9] # five heads per KV, two column passes
+    - [1, 1, 513, 3, 3, 256, 1, 2]  # MHA, maximum width, uneven partitions
+    - [1, 1, 133, 6, 2, 63, 1, 5]   # three queries per KV, odd width

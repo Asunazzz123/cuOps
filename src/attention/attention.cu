@@ -15,23 +15,24 @@ namespace attn_detail {
 constexpr int row_warps = kernels::attention_warps;
 constexpr int row_threads = 32 * row_warps;
 
-static __global__ void softmax_kernel(float* x, int count, int cols) {
+static __global__ void softmax_kernel(const float* x, float* out, int count, int cols) {
     const auto row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
     if (row >= unsigned(count)) return;
     const unsigned lane = threadIdx.x % 32;
-    float* ptr = x + std::size_t(row) * cols;
+    const float* ptr = x + std::size_t(row) * cols;
+    float* dest = out + std::size_t(row) * cols;
     float max = -CUDART_INF_F;
     for (unsigned j = lane; j < unsigned(cols); j += 32) max = fmaxf(max, ptr[j]);
     max = primitives::warp_reduce<true>(max);
     float sum = 0;
     for (unsigned j = lane; j < unsigned(cols); j += 32) {
         const float p = max == -CUDART_INF_F ? 0.0f : expf(ptr[j] - max);
-        ptr[j] = p;
+        dest[j] = p;
         sum += p;
     }
     sum = primitives::warp_reduce<false>(sum);
     if (sum > 0) {
-        for (unsigned j = lane; j < unsigned(cols); j += 32) ptr[j] /= sum;
+        for (unsigned j = lane; j < unsigned(cols); j += 32) dest[j] /= sum;
     }
 }
 
@@ -175,7 +176,7 @@ inline void launch(const half* q, const half* k, const half* v, half* out, float
     if (scores) {
         scores_kernel<Width><<<s.rows, kernels::elementwise_threads, 0, stream>>>(q, k, scores, s);
         CUDA_CHECK(cudaGetLastError());
-        softmax_kernel<<<blocks(s.rows, row_warps), row_threads, 0, stream>>>(scores, s.rows, s.kv_len);
+        softmax_kernel<<<blocks(s.rows, row_warps), row_threads, 0, stream>>>(scores, scores, s.rows, s.kv_len);
         CUDA_CHECK(cudaGetLastError());
         weighted_sum_kernel<Width><<<blocks(s.rows, row_warps), row_threads, 0, stream>>>(scores, v, out, s);
     } else if (s.seq == 1 && s.kv_len >= kernels::attention_split_min_length) {
@@ -198,9 +199,14 @@ inline void dispatch(const half* q, const half* k, const half* v, half* out, flo
 
 // In-place row softmax. Fully masked (-inf) rows become all zeros.
 void softmax(float* x, int count, int cols, cudaStream_t stream) {
+    softmax_out(x, x, count, cols, stream);
+}
+
+void softmax_out(const float* x, float* out, int count, int cols, cudaStream_t stream) {
     attn_detail::validate_softmax(x, count, cols);
+    attn_detail::require(out != nullptr, "null softmax output");
     attn_detail::softmax_kernel<<<attn_detail::blocks(count, attn_detail::row_warps),
-                                  attn_detail::row_threads, 0, stream>>>(x, count, cols);
+                                  attn_detail::row_threads, 0, stream>>>(x, out, count, cols);
     CUDA_CHECK(cudaGetLastError());
 }
 

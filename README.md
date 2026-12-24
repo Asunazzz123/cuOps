@@ -2,7 +2,57 @@
 
 以 C++17 和 CUDA 学习 Transformer 推理算子。目标平台为 NVIDIA A800（SM80）、GeForce RTX 4060（SM89）和 RTX PRO 6000 Blackwell（SM120）。
 
-[本地运行](#本地运行) · [配置](#yaml-配置) · [代码地图](#代码地图) · [Benchmark 与复现](benchmark/README.md)
+[本地运行](#本地运行) · [配置](#yaml-配置) · [代码地图](#代码地图) · [分块 Softmax 与 GQA 解码](#分块-softmax-与-gqa-解码)
+
+## 分块 Softmax 与 GQA 解码
+
+在 RTX 4060 Laptop GPU 上，跨 CTA 拆分 KV 使单 token Attention 相对原有 Online 路径加速 **3.34×**（B=1，L=2048）和 **1.32×**（B=8，L=4096）。下表来自同一批独立测试，包含最终归约，单位为 μs。两组均为 D=128，4 个查询头共享一个 KV 头。
+
+| B / L / H / KV | Online | GQA 单段 | GQA Flash-Decoding | 分段数 | 自定义 GEMM 融合 | cuBLAS 融合 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 / 2048 / 32 / 8 | 88.85 | 111.21 | **26.58** | 16 | 27.00 | 47.45 |
+| 8 / 4096 / 16 / 4 | 505.31 | 554.19 | **381.88** | 4 | 398.70 | 385.33 |
+
+只共享 K/V 而不分段时，两组 GQA 单段都慢于 Online。拆分后，两组主核都能调度 128 个 CTA。4096 的结果与 cuBLAS 融合仅相差约 0.9%，轮间范围有重叠。计时覆盖 Q、K、V 到 Attention 输出，不含整层 Decoder。
+
+| 独立 FP32 Softmax | 原 Warp 版本 | Block Online | 加速比 |
+|---|---:|---:|---:|
+| 32 行 × 2048 列 | 30.38 μs | 8.80 μs | 3.45× |
+| 128 行 × 4096 列 | 89.98 μs | 14.34 μs | 6.28× |
+
+两种 Softmax 都从固定输入写到独立输出。两张表各取三轮 CUDA Event 计时中位数，每轮预热 10 次、11 组、每组 30 次。后面的 GEMM 专项图采用另一批计时参数。[各轮耗时及范围](docs/asset/attention/flash_decode.csv)
+
+### 实现与调用
+
+- [Block Online Softmax](src/attention/online_softmax.cu) 每个 CTA 处理一行，128 个线程每轮处理 512 列。第一遍按块更新最大值和归一化分母，第二遍写回概率。允许输入输出指针相同，全为负无穷的行输出零。
+- [GQA Flash-Decoding](src/attention/flash_decode.cu) 用连续的 KV 分段和 64 个 token 的小块，每个 CTA 为同一 KV 头的最多 4 个查询头计算 QK、在线归一化和 PV。D=128、每组查询头数为 4 的倍数且 Q/K 满足 16 字节对齐时，QK 使用 Tensor Core。其余形状使用 SIMT，支持 D=1…256。各段共享同一套[在线归一化规则](include/cuops/primitives/online_softmax.cuh)。
+- 多段时，`gqa_split_kernel` 按查询头写出各段的 FP32 分子向量、最大值和分母。`gqa_merge_kernel` 以所有段的最大值为基准，按 `exp(段最大值 - 全局最大值)` 重缩放各段分子与分母，分别求和后相除。工作区为 `B × H × splits × (D + 2)` 个 float，无需写出整行分数或概率。单段直接输出，工作区为零。
+
+调用者按 [Attention 接口](include/cuops/ops/attention.h) 在计时或 CUDA Graph 捕获前分配工作区。K/V 布局为 `[B, capacity, KV, D]`，读取前 L 个 token。以下示例的 `scratch` 指向至少 `n` 个 float 的独立设备内存，n 为零时可传空指针。
+
+```cpp
+namespace tf = cuops::tf;
+tf::block_online_softmax(logits, probabilities, rows, cols, stream);
+const int splits = tf::flash_decode_splits(B, H, KV, L);
+const auto n = tf::flash_decode_workspace_floats(B, H, D, splits);
+tf::FlashDecodeWorkspace flash{scratch, n, splits};
+tf::flash_decode(q, k, v, out, B, L, H, KV, D, flash, stream, capacity);
+```
+
+[Decoder](src/decoder/decoder.cu) 默认保留 Online 路径。单 token 解码时用 `L = offset + 1` 计算分段数，将最后两个参数设为 `nullptr, flash` 即可启用。不同层在同一 stream 上复用工作区。[Decoder 测试](benchmark/decoder.cu) 覆盖直接执行及 CUDA Graph 回放。
+
+### 复现与检查
+
+在仓库根目录构建并执行以下命令。三轮计时分别保存标准输出，测试程序将校验日志写到标准错误。
+
+```sh
+cmake --build build/rtx4060 --target bench_attention bench_decoder
+ctest --test-dir build/rtx4060 -R 'gpu_(attention|decoder)' --output-on-failure
+build/rtx4060/benchmark/bench_attention --warmup 10 --samples 11 --repeats 30
+build/rtx4060/benchmark/bench_decoder --check-only
+```
+
+在 Nsight Systems 中查找 `attention/gqa_flash` 下的 `timed` 范围。多段解码依次发射 `gqa_split_kernel` 和 `gqa_merge_kernel`，单段对照 `attention/gqa_single` 只发射前者。独立 Softmax 对照使用 `softmax/warp` 和 `softmax/block_online`。
 
 ## Attention 性能对比
 
@@ -31,7 +81,7 @@
 - **看融合**　Prefill 256 的自定义路径从 5 次发射减到 3 次。中间的 Mask、Softmax、Cast 合为 `masked_softmax_half`，两侧仍是 QK 和 PV。
 - **看归约**　Decode 4096 的自定义融合路径把 PV 沿 K 拆成 8 份，最右端的红色短条是 `finish_pv`。比较 PV 时要把这次归约计入。
 
-**区分两层流水线**　Systems 图显示 kernel 之间的执行顺序和间隙。[预填充 GEMM](src/gemm/optimized.cu) 在同一个 `tensor_gemm` 内用 `sm[2]` 交替预取和计算。图上的颜色条无法量化 `cp.async` 和 MMA 的重叠程度。具体查看方法见 [Nsight 采集与读图](benchmark/README.md#nsight-采集与读图)。
+**区分两层流水线**　Systems 图显示 kernel 之间的执行顺序和间隙。[预填充 GEMM](src/gemm/optimized.cu) 在同一个 `tensor_gemm` 内用 `sm[2]` 交替预取和计算。图上的颜色条无法量化 `cp.async` 和 MMA 的重叠程度。可用 [Nsight 汇总脚本](benchmark/attention_profile.py) 按 NVTX 阶段检查每个 kernel 的时长。
 
 [逐次发射与 Correlation ID](docs/asset/attention/timeline.csv) · [绘图脚本](benchmark/plot_attention.py) · [Attention 测试入口](benchmark/attention.cu)
 

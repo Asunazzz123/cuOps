@@ -97,10 +97,11 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
         input.upload(fixture::chunk(ids, c.batch, 1, offset, seq), b.stream);
         const auto expected = fixture::chunk(reference, c.batch, c.vocab, offset, seq);
         Buffer<half> output(expected.size());
-        auto forward = [&] {
+        auto execute = [&](tf::FlashDecodeWorkspace flash) {
             tf::decoder(c, gpu.model, b.handle, input.data(), seq, offset, cache.data(),
-                        scratch.data(), output.data(), b.stream, split ? scores.data() : nullptr);
+                        scratch.data(), output.data(), b.stream, split ? scores.data() : nullptr, flash);
         };
+        auto forward = [&] { execute({}); };
         auto verify = [&](const std::string& label, auto fn) {
             // A graph replay must construct its own intermediates. Preserve
             // just the earlier KV history, never the result of eager warmup.
@@ -122,6 +123,14 @@ void experiment(bench::Suite& b, const tf::Config& c, int total, const std::stri
             // every replay overwrites the same cache slice, never advances it.
             Graph graph(b.stream, forward);
             verify("fused_graph", [&] { CUDA_CHECK(cudaGraphLaunch(graph.exec, b.stream)); });
+            if (seq == 1) {
+                const int parts = tf::flash_decode_splits(c.batch, c.heads, c.kv_heads, offset+1);
+                Buffer<float> tmp(tf::flash_decode_workspace_floats(c.batch, c.heads, c.dim, parts));
+                auto decode = [&] { execute({tmp.data(), tmp.size(), parts}); };
+                verify("gqa_flash", decode);
+                Graph flash_graph(b.stream, decode);
+                verify("gqa_flash_graph", [&] { CUDA_CHECK(cudaGraphLaunch(flash_graph.exec, b.stream)); });
+            }
         }
     };
     for (bool split : {true, false}) {
