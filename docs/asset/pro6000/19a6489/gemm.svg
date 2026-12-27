@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="432" viewBox="0 0 1060 432" font-family="Arial,sans-serif"><rect width="1060" height="432" rx="16" fill="#f5f8fb"/>
+<text x="28" y="37" font-size="23" fill="#142f46" text-anchor="start" font-weight="700">GEMM   /   M sweep</text>
+<text x="1034" y="36" font-size="15" fill="#435967" text-anchor="end" font-weight="400">N = K = 1024    ·    latency (µs)    ·    lower is better</text>
+<text x="68" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">FP16 projection</text>
+<path d="M68 335L496 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M68 279.5L496 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">9</text>
+<path d="M68 224L496 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">18</text>
+<path d="M68 168.5L496 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">27</text>
+<path d="M68 113L496 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">36</text>
+<text x="68" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<text x="153.6" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">32</text>
+<text x="239.2" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">64</text>
+<text x="324.8" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">128</text>
+<text x="410.4" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">256</text>
+<text x="496" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">512</text>
+<polyline fill="none" stroke="#a24366" stroke-width="2.7" points="68.00,157.94 153.60,157.16 239.20,145.29 324.80,144.96 410.40,144.79 496.00,145.29"/>
+<circle cx="68" cy="157.93674666666666" r="4.5" fill="#a24366"><title>16 / 28.71 µs</title></circle>
+<circle cx="153.6" cy="157.16320000000002" r="4.5" fill="#a24366"><title>32 / 28.84 µs</title></circle>
+<circle cx="239.2" cy="145.28768" r="4.5" fill="#a24366"><title>64 / 30.76 µs</title></circle>
+<circle cx="324.8" cy="144.96405333333334" r="4.5" fill="#a24366"><title>128 / 30.82 µs</title></circle>
+<circle cx="410.4" cy="144.78645333333333" r="4.5" fill="#a24366"><title>256 / 30.85 µs</title></circle>
+<circle cx="496" cy="145.28768" r="4.5" fill="#a24366"><title>512 / 30.76 µs</title></circle>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="68.00,246.57 153.60,246.57 239.20,233.95 324.80,233.94 410.40,233.96 496.00,226.21"/>
+<circle cx="68" cy="246.57098666666667" r="4.5" fill="#096baf"><title>16 / 14.34 µs</title></circle>
+<circle cx="153.6" cy="246.57098666666667" r="4.5" fill="#096baf"><title>32 / 14.34 µs</title></circle>
+<circle cx="239.2" cy="233.9456" r="4.5" fill="#096baf"><title>64 / 16.39 µs</title></circle>
+<circle cx="324.8" cy="233.94165333333333" r="4.5" fill="#096baf"><title>128 / 16.39 µs</title></circle>
+<circle cx="410.4" cy="233.95744" r="4.5" fill="#096baf"><title>256 / 16.39 µs</title></circle>
+<circle cx="496" cy="226.21013333333332" r="4.5" fill="#096baf"><title>512 / 17.64 µs</title></circle>
+<polyline fill="none" stroke="#00856a" stroke-width="2.7" points="68.00,296.90 153.60,296.78 239.20,296.53 324.80,296.53 410.40,284.04 496.00,282.63"/>
+<circle cx="68" cy="296.90282666666667" r="4.5" fill="#00856a"><title>16 / 6.18 µs</title></circle>
+<circle cx="153.6" cy="296.78048" r="4.5" fill="#00856a"><title>32 / 6.20 µs</title></circle>
+<circle cx="239.2" cy="296.53184" r="4.5" fill="#00856a"><title>64 / 6.24 µs</title></circle>
+<circle cx="324.8" cy="296.52789333333334" r="4.5" fill="#00856a"><title>128 / 6.24 µs</title></circle>
+<circle cx="410.4" cy="284.03669333333335" r="4.5" fill="#00856a"><title>256 / 8.26 µs</title></circle>
+<circle cx="496" cy="282.63168" r="4.5" fill="#00856a"><title>512 / 8.49 µs</title></circle>
+<text x="68" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400"></text>
+<text x="589" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">Native MMA</text>
+<path d="M589 335L1017 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M589 279.5L1017 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">20</text>
+<path d="M589 224L1017 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">40</text>
+<path d="M589 168.5L1017 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">60</text>
+<path d="M589 113L1017 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">80</text>
+<text x="589" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<text x="674.6" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">32</text>
+<text x="760.2" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">64</text>
+<text x="845.8" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">128</text>
+<text x="931.4" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">256</text>
+<text x="1017" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">512</text>
+<polyline fill="none" stroke="#a24366" stroke-width="2.7" points="589.00,244.03 674.60,243.99 760.20,243.98 845.80,243.81 931.40,222.60 1017.00,138.22"/>
+<circle cx="589" cy="244.03150399999998" r="4.5" fill="#a24366"><title>16 / 32.78 µs</title></circle>
+<circle cx="674.6" cy="243.985328" r="4.5" fill="#a24366"><title>32 / 32.80 µs</title></circle>
+<circle cx="760.2" cy="243.98000000000002" r="4.5" fill="#a24366"><title>64 / 32.80 µs</title></circle>
+<circle cx="845.8" cy="243.807728" r="4.5" fill="#a24366"><title>128 / 32.86 µs</title></circle>
+<circle cx="931.4" cy="222.59696" r="4.5" fill="#a24366"><title>256 / 40.51 µs</title></circle>
+<circle cx="1017" cy="138.222752" r="4.5" fill="#a24366"><title>512 / 70.91 µs</title></circle>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="589.00,312.20 674.60,312.25 760.20,312.25 845.80,312.14 931.40,300.89 1017.00,278.11"/>
+<circle cx="589" cy="312.197936" r="4.5" fill="#096baf"><title>16 / 8.22 µs</title></circle>
+<circle cx="674.6" cy="312.252992" r="4.5" fill="#096baf"><title>32 / 8.20 µs</title></circle>
+<circle cx="760.2" cy="312.252992" r="4.5" fill="#096baf"><title>64 / 8.20 µs</title></circle>
+<circle cx="845.8" cy="312.141104" r="4.5" fill="#096baf"><title>128 / 8.24 µs</title></circle>
+<circle cx="931.4" cy="300.886592" r="4.5" fill="#096baf"><title>256 / 12.29 µs</title></circle>
+<circle cx="1017" cy="278.109392" r="4.5" fill="#096baf"><title>512 / 20.50 µs</title></circle>
+<polyline fill="none" stroke="#00856a" stroke-width="2.7" points="589.00,323.51 674.60,323.51 760.20,319.41 845.80,317.94 931.40,312.26 1017.00,295.21"/>
+<circle cx="589" cy="323.511056" r="4.5" fill="#00856a"><title>16 / 4.14 µs</title></circle>
+<circle cx="674.6" cy="323.512832" r="4.5" fill="#00856a"><title>32 / 4.14 µs</title></circle>
+<circle cx="760.2" cy="319.413824" r="4.5" fill="#00856a"><title>64 / 5.62 µs</title></circle>
+<circle cx="845.8" cy="317.943296" r="4.5" fill="#00856a"><title>128 / 6.15 µs</title></circle>
+<circle cx="931.4" cy="312.263648" r="4.5" fill="#00856a"><title>256 / 8.19 µs</title></circle>
+<circle cx="1017" cy="295.205168" r="4.5" fill="#00856a"><title>512 / 14.34 µs</title></circle>
+<text x="589" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400"></text>
+<text x="48" y="398" font-size="15" fill="#a24366" text-anchor="start" font-weight="700">WMMA scalar</text>
+<text x="209" y="398" font-size="15" fill="#096baf" text-anchor="start" font-weight="700">WMMA async</text>
+<text x="370" y="398" font-size="15" fill="#00856a" text-anchor="start" font-weight="700">cuBLAS FP16</text>
+<text x="569" y="398" font-size="15" fill="#a24366" text-anchor="start" font-weight="700">FP8 generic</text>
+<text x="730" y="398" font-size="15" fill="#096baf" text-anchor="start" font-weight="700">FP8 aligned</text>
+<text x="891" y="398" font-size="15" fill="#00856a" text-anchor="start" font-weight="700">FP4 native</text>
+</svg>

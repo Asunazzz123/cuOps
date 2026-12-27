@@ -50,7 +50,22 @@ int main() try {
         return std::make_pair((r % 8) * 4 + c / 2, (r / 8) * 2 + c % 2);
     });
 
-    const std::uint8_t bytes[] = {1, 2, 3, 4, 5, 0x81, 0x7f, 0x80, 0xff, 9};
+    alignas(4) const std::uint8_t bytes[] = {1, 2, 3, 4, 5, 0x81, 0x7f, 0x80, 0xff, 9};
+    check(layout::can_load_words(bytes, bytes + 4, 16, 8, 32), "one aligned tile");
+    check(layout::can_load_words(bytes, bytes, 128, 1024, 1024), "aligned matrix");
+    check(!layout::can_load_words(bytes, bytes, 17, 8, 32), "partial M");
+    check(!layout::can_load_words(bytes, bytes, 16, 9, 32), "partial N");
+    check(!layout::can_load_words(bytes, bytes, 16, 8, 36), "partial K panel");
+    for (int offset = 1; offset < 4; ++offset) {
+        check(!layout::can_load_words(bytes + offset, bytes, 16, 8, 32), "unaligned X");
+        check(!layout::can_load_words(bytes, bytes + offset, 16, 8, 32), "unaligned W");
+    }
+    for (int lane = 0; lane < 32; ++lane) {
+        for (int i = 0; i < 4; ++i)
+            check(layout::a(lane, 4*i).col % 4 == 0, "unaligned A fragment");
+        for (int i = 0; i < 2; ++i)
+            check(layout::b(lane, 4*i).row % 4 == 0, "unaligned B fragment");
+    }
     check(layout::pack4(bytes, 2, 5, 1, 0) == 0xff807f81u, "packed signed byte order");
     check(layout::pack4(bytes, 2, 5, 0, 4) == 5u, "cross-row read");
     check(layout::pack4(bytes, 2, 5, 1, 4) == 9u, "last partial word");

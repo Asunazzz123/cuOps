@@ -1,3 +1,4 @@
+#include "cuops/kernels.hpp"
 #include "cuops/ops/gemm.h"
 #include "cuops/arch/mma.cuh"
 #include "cuda_check.cuh"
@@ -250,8 +251,8 @@ void optimized_gemm(const GemmBatch& g, cudaStream_t stream, GemmAlgo algo,
         decode_qk<<<dim3(g.n/64,1,g.batch_count),128,0,stream>>>(g);
     } else if (g.m == 4 && pv && g.n == 128 && g.k % 128 == 0) {
         constexpr int parts = 8;
-        // On SM89 the extra launch pays off for the 4096-token decode.
-        const bool split = algo == GemmAlgo::SplitK8 || (algo == GemmAlgo::Auto && g.k >= 4096);
+        const bool split = algo == GemmAlgo::SplitK8 ||
+            (algo == GemmAlgo::Auto && g.k >= kernels::gemm_pv_split_min_length);
         if (workspace && workspace_floats >= std::size_t(g.batch_count)*parts*4*128 &&
             g.k >= 1024 && split) {
             decode_pv<parts,16><<<dim3(4,parts,g.batch_count),128,0,stream>>>(g, workspace);
@@ -263,7 +264,8 @@ void optimized_gemm(const GemmBatch& g, cudaStream_t stream, GemmAlgo algo,
             decode_pv<1,32,2><<<dim3(8,1,g.batch_count),256,0,stream>>>(g, nullptr);
         }
     } else if ((g.m | g.n | g.k) % 32 == 0) {
-        const bool big = (g.m | g.n) % 64 == 0;
+        const bool big = (g.m | g.n) % 64 == 0 &&
+            (algo != GemmAlgo::Auto || kernels::gemm_prefill_tile == 64);
         if (algo == GemmAlgo::Wmma && big) {
             if (qk) prefill<true,false,64,64>(g, stream);
             else prefill<false,false,64,64>(g, stream);

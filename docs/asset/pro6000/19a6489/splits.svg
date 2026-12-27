@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="432" viewBox="0 0 1060 432" font-family="Arial,sans-serif"><rect width="1060" height="432" rx="16" fill="#f5f8fb"/>
+<text x="28" y="37" font-size="23" fill="#142f46" text-anchor="start" font-weight="700">GQA Flash-Decoding   /   KV splits</text>
+<text x="1034" y="36" font-size="15" fill="#435967" text-anchor="end" font-weight="400">RTX PRO 6000    ·    latency (µs)    ·    lower is better</text>
+<text x="68" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">B = 1    L = 2048    H / KV = 32 / 8</text>
+<path d="M68 335L496 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M68 279.5L496 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">40</text>
+<path d="M68 224L496 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">80</text>
+<path d="M68 168.5L496 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">120</text>
+<path d="M68 113L496 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="58" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">160</text>
+<text x="68" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">1</text>
+<text x="109.41935483870968" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">4</text>
+<text x="164.64516129032256" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">8</text>
+<text x="219.8709677419355" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">12</text>
+<text x="275.0967741935484" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<text x="330.3225806451613" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">20</text>
+<text x="385.5483870967742" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">24</text>
+<text x="440.7741935483871" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">28</text>
+<text x="496" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">32</text>
+<path d="M275.0967741935484 312.233456L275.0967741935484 335" stroke="#a24366" stroke-dasharray="4 3"/>
+<path d="M496 317.894456L496 335" stroke="#00856a" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="68.00,124.58 81.81,221.30 95.61,255.40 109.42,275.30 123.23,283.76 137.03,289.47 150.84,295.13 164.65,302.63 178.45,300.87 192.26,303.62 206.06,306.55 219.87,306.55 233.68,306.55 247.48,309.39 261.29,309.39 275.10,312.23 288.90,312.23 302.71,312.23 316.52,312.23 330.32,312.23 344.13,315.05 357.94,315.02 371.74,315.07 385.55,315.04 399.35,315.07 413.16,315.05 426.97,315.08 440.77,315.07 454.58,315.07 468.39,315.08 482.19,315.08 496.00,317.89"/>
+<circle cx="68" cy="124.57863199999997" r="2.7" fill="#096baf"><title>1 / 151.66 µs</title></circle>
+<circle cx="81.80645161290323" cy="221.304018125" r="2.7" fill="#096baf"><title>2 / 81.94 µs</title></circle>
+<circle cx="95.61290322580645" cy="255.397904" r="2.7" fill="#096baf"><title>3 / 57.37 µs</title></circle>
+<circle cx="109.41935483870968" cy="275.297096" r="2.7" fill="#096baf"><title>4 / 43.03 µs</title></circle>
+<circle cx="123.2258064516129" cy="283.761512" r="2.7" fill="#096baf"><title>5 / 36.93 µs</title></circle>
+<circle cx="137.03225806451613" cy="289.474904" r="2.7" fill="#096baf"><title>6 / 32.81 µs</title></circle>
+<circle cx="150.83870967741936" cy="295.130576" r="2.7" fill="#096baf"><title>7 / 28.73 µs</title></circle>
+<circle cx="164.64516129032256" cy="302.633288" r="2.7" fill="#096baf"><title>8 / 23.33 µs</title></circle>
+<circle cx="178.4516129032258" cy="300.866168" r="2.7" fill="#096baf"><title>9 / 24.60 µs</title></circle>
+<circle cx="192.25806451612902" cy="303.618968" r="2.7" fill="#096baf"><title>10 / 22.62 µs</title></circle>
+<circle cx="206.06451612903226" cy="306.549368" r="2.7" fill="#096baf"><title>11 / 20.50 µs</title></circle>
+<circle cx="219.8709677419355" cy="306.546704" r="2.7" fill="#096baf"><title>12 / 20.51 µs</title></circle>
+<circle cx="233.67741935483872" cy="306.552032" r="2.7" fill="#096baf"><title>13 / 20.50 µs</title></circle>
+<circle cx="247.48387096774192" cy="309.389192" r="2.7" fill="#096baf"><title>14 / 18.46 µs</title></circle>
+<circle cx="261.2903225806451" cy="309.390968" r="2.7" fill="#096baf"><title>15 / 18.46 µs</title></circle>
+<circle cx="275.0967741935484" cy="312.233456" r="2.7" fill="#096baf"><title>16 / 16.41 µs</title></circle>
+<circle cx="288.9032258064516" cy="312.232568" r="2.7" fill="#096baf"><title>17 / 16.41 µs</title></circle>
+<circle cx="302.7096774193549" cy="312.233456" r="2.7" fill="#096baf"><title>18 / 16.41 µs</title></circle>
+<circle cx="316.51612903225805" cy="312.234344" r="2.7" fill="#096baf"><title>19 / 16.41 µs</title></circle>
+<circle cx="330.3225806451613" cy="312.234344" r="2.7" fill="#096baf"><title>20 / 16.41 µs</title></circle>
+<circle cx="344.1290322580645" cy="315.047528" r="2.7" fill="#096baf"><title>21 / 14.38 µs</title></circle>
+<circle cx="357.93548387096774" cy="315.02" r="2.7" fill="#096baf"><title>22 / 14.40 µs</title></circle>
+<circle cx="371.741935483871" cy="315.07328" r="2.7" fill="#096baf"><title>23 / 14.36 µs</title></circle>
+<circle cx="385.5483870967742" cy="315.044864" r="2.7" fill="#096baf"><title>24 / 14.38 µs</title></circle>
+<circle cx="399.35483870967744" cy="315.074168" r="2.7" fill="#096baf"><title>25 / 14.36 µs</title></circle>
+<circle cx="413.16129032258067" cy="315.051968" r="2.7" fill="#096baf"><title>26 / 14.38 µs</title></circle>
+<circle cx="426.96774193548384" cy="315.075056" r="2.7" fill="#096baf"><title>27 / 14.36 µs</title></circle>
+<circle cx="440.7741935483871" cy="315.074168" r="2.7" fill="#096baf"><title>28 / 14.36 µs</title></circle>
+<circle cx="454.5806451612903" cy="315.072392" r="2.7" fill="#096baf"><title>29 / 14.36 µs</title></circle>
+<circle cx="468.38709677419354" cy="315.075944" r="2.7" fill="#096baf"><title>30 / 14.36 µs</title></circle>
+<circle cx="482.19354838709677" cy="315.080384" r="2.7" fill="#096baf"><title>31 / 14.36 µs</title></circle>
+<circle cx="496" cy="317.894456" r="2.7" fill="#096baf"><title>32 / 12.33 µs</title></circle>
+<circle cx="275.0967741935484" cy="312.233456" r="6" stroke="white" stroke-width="2" fill="#a24366"/>
+<text x="281.0967741935484" y="299.233456" font-size="16" fill="#a24366" text-anchor="start" font-weight="700">16.41</text>
+<circle cx="496" cy="317.894456" r="6" stroke="white" stroke-width="2" fill="#00856a"/>
+<text x="492" y="304.894456" font-size="16" fill="#00856a" text-anchor="end" font-weight="700">12.33</text>
+<text x="68" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400">16 splits (default)  →  32 splits      1.33× speedup</text>
+<text x="589" y="86" font-size="18" fill="#18354a" text-anchor="start" font-weight="700">B = 8    L = 4096    H / KV = 16 / 4</text>
+<path d="M589 335L1017 335" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="340" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">0</text>
+<path d="M589 279.5L1017 279.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="284.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">80</text>
+<path d="M589 224L1017 224" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="229" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">160</text>
+<path d="M589 168.5L1017 168.5" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="173.5" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">240</text>
+<path d="M589 113L1017 113" stroke="#d1dce6" stroke-dasharray=""/>
+<text x="579" y="118" font-size="14" fill="#465a70" text-anchor="end" font-weight="400">320</text>
+<text x="589" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">1</text>
+<text x="630.4193548387096" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">4</text>
+<text x="685.6451612903226" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">8</text>
+<text x="740.8709677419355" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">12</text>
+<text x="796.0967741935484" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">16</text>
+<text x="851.3225806451612" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">20</text>
+<text x="906.5483870967741" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">24</text>
+<text x="961.7741935483871" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">28</text>
+<text x="1017" y="357" font-size="14" fill="#465a70" text-anchor="middle" font-weight="400">32</text>
+<path d="M630.4193548387096 279.573704L630.4193548387096 335" stroke="#a24366" stroke-dasharray="4 3"/>
+<path d="M1017 319.483532L1017 335" stroke="#00856a" stroke-dasharray="4 3"/>
+<polyline fill="none" stroke="#096baf" stroke-width="2.7" points="589.00,126.14 602.81,226.96 616.61,259.70 630.42,279.57 644.23,288.10 658.03,295.19 671.84,299.48 685.65,304.91 699.45,305.15 713.26,309.20 727.06,310.82 740.87,311.84 754.68,313.64 768.48,313.66 782.29,314.30 796.10,316.48 809.90,316.49 823.71,316.49 837.52,316.51 851.32,316.51 865.13,316.51 878.94,317.93 892.74,317.93 906.55,317.93 920.35,319.34 934.16,319.33 947.97,319.34 961.77,319.34 975.58,319.33 989.39,319.34 1003.19,319.33 1017.00,319.48"/>
+<circle cx="589" cy="126.14417599999996" r="2.7" fill="#096baf"><title>1 / 301.05 µs</title></circle>
+<circle cx="602.8064516129032" cy="226.96414399999998" r="2.7" fill="#096baf"><title>2 / 155.73 µs</title></circle>
+<circle cx="616.6129032258065" cy="259.69538" r="2.7" fill="#096baf"><title>3 / 108.55 µs</title></circle>
+<circle cx="630.4193548387096" cy="279.573704" r="2.7" fill="#096baf"><title>4 / 79.89 µs</title></circle>
+<circle cx="644.2258064516129" cy="288.097616" r="2.7" fill="#096baf"><title>5 / 67.61 µs</title></circle>
+<circle cx="658.0322580645161" cy="295.188296" r="2.7" fill="#096baf"><title>6 / 57.39 µs</title></circle>
+<circle cx="671.8387096774194" cy="299.482664" r="2.7" fill="#096baf"><title>7 / 51.20 µs</title></circle>
+<circle cx="685.6451612903226" cy="304.91012" r="2.7" fill="#096baf"><title>8 / 43.37 µs</title></circle>
+<circle cx="699.4516129032259" cy="305.147216" r="2.7" fill="#096baf"><title>9 / 43.03 µs</title></circle>
+<circle cx="713.258064516129" cy="309.19694" r="2.7" fill="#096baf"><title>10 / 37.19 µs</title></circle>
+<circle cx="727.0645161290322" cy="310.815764" r="2.7" fill="#096baf"><title>11 / 34.86 µs</title></circle>
+<circle cx="740.8709677419355" cy="311.839628" r="2.7" fill="#096baf"><title>12 / 33.38 µs</title></circle>
+<circle cx="754.6774193548388" cy="313.644488" r="2.7" fill="#096baf"><title>13 / 30.78 µs</title></circle>
+<circle cx="768.483870967742" cy="313.660472" r="2.7" fill="#096baf"><title>14 / 30.76 µs</title></circle>
+<circle cx="782.2903225806451" cy="314.296724" r="2.7" fill="#096baf"><title>15 / 29.84 µs</title></circle>
+<circle cx="796.0967741935484" cy="316.483868" r="2.7" fill="#096baf"><title>16 / 26.69 µs</title></circle>
+<circle cx="809.9032258064516" cy="316.486976" r="2.7" fill="#096baf"><title>17 / 26.69 µs</title></circle>
+<circle cx="823.7096774193549" cy="316.486088" r="2.7" fill="#096baf"><title>18 / 26.69 µs</title></circle>
+<circle cx="837.516129032258" cy="316.512284" r="2.7" fill="#096baf"><title>19 / 26.65 µs</title></circle>
+<circle cx="851.3225806451612" cy="316.512284" r="2.7" fill="#096baf"><title>20 / 26.65 µs</title></circle>
+<circle cx="865.1290322580645" cy="316.513172" r="2.7" fill="#096baf"><title>21 / 26.65 µs</title></circle>
+<circle cx="878.9354838709678" cy="317.933972" r="2.7" fill="#096baf"><title>22 / 24.60 µs</title></circle>
+<circle cx="892.741935483871" cy="317.933972" r="2.7" fill="#096baf"><title>23 / 24.60 µs</title></circle>
+<circle cx="906.5483870967741" cy="317.93486" r="2.7" fill="#096baf"><title>24 / 24.60 µs</title></circle>
+<circle cx="920.3548387096774" cy="319.339232" r="2.7" fill="#096baf"><title>25 / 22.57 µs</title></circle>
+<circle cx="934.1612903225807" cy="319.3268" r="2.7" fill="#096baf"><title>26 / 22.59 µs</title></circle>
+<circle cx="947.9677419354839" cy="319.341452" r="2.7" fill="#096baf"><title>27 / 22.57 µs</title></circle>
+<circle cx="961.7741935483871" cy="319.339676" r="2.7" fill="#096baf"><title>28 / 22.57 µs</title></circle>
+<circle cx="975.5806451612902" cy="319.326356" r="2.7" fill="#096baf"><title>29 / 22.59 µs</title></circle>
+<circle cx="989.3870967741935" cy="319.342784" r="2.7" fill="#096baf"><title>30 / 22.57 µs</title></circle>
+<circle cx="1003.1935483870968" cy="319.32902" r="2.7" fill="#096baf"><title>31 / 22.59 µs</title></circle>
+<circle cx="1017" cy="319.483532" r="2.7" fill="#096baf"><title>32 / 22.37 µs</title></circle>
+<circle cx="630.4193548387096" cy="279.573704" r="6" stroke="white" stroke-width="2" fill="#a24366"/>
+<text x="636.4193548387096" y="266.573704" font-size="16" fill="#a24366" text-anchor="start" font-weight="700">79.89</text>
+<circle cx="1017" cy="319.483532" r="6" stroke="white" stroke-width="2" fill="#00856a"/>
+<text x="1013" y="306.483532" font-size="16" fill="#00856a" text-anchor="end" font-weight="700">22.37</text>
+<text x="589" y="398" font-size="16" fill="#354e62" text-anchor="start" font-weight="400">4 splits (default)  →  32 splits      3.57× speedup</text>
+</svg>

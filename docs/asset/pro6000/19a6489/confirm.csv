@@ -1,0 +1,55 @@
+gpu,sm,runtime,driver,op,variant,shape,warmup,repeats,samples,min_us,median_us,p90_us
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,softmax,warp,rows=32 cols=2048,10,50,21,30.70976,30.75200,30.76416
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,softmax,block_online,rows=32 cols=2048,10,50,21,6.16448,6.18432,6.18816
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,softmax,warp,rows=128 cols=4096,10,50,21,81.81760,82.12352,82.47360
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,softmax,block_online,rows=128 cols=4096,10,50,21,10.24000,10.26368,10.28224
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,rope_kv,separate,B=2 S=5 H=6 KV=2 D=66 capacity=11 offset=3,10,50,21,5.87648,6.16704,6.16960
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,rope_kv,fused,B=2 S=5 H=6 KV=2 D=66 capacity=11 offset=3,10,50,21,4.05568,4.07936,4.09984
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,materialized,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,472.94785,473.02719,473.07327
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,online,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,124.90240,124.93312,124.95103
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,gqa_single,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,151.63072,151.65569,151.66528
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,gqa_flash,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,12.29056,12.31168,12.32896
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,custom_fused,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,20.44096,20.50304,20.50688
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,cublas_fused,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,18.24960,18.39232,18.47168
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,baseline,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,98.58944,98.71616,98.79808
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,thread_tile,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,268.39618,268.41406,268.43839
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,block_reduce,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,28.61696,28.69440,28.69696
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,split_k8,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,22.53568,22.55168,22.55488
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,custom_gemm,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,26.60736,26.64832,26.66496
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,cublas,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,24.51776,24.63936,24.64320
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,baseline,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,14.34240,14.35968,14.37952
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,baseline,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,74.09856,74.20160,74.36544
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,thread_tile,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,20.50048,20.50432,20.52224
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,thread_tile,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,237.66847,237.69408,237.71776
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,block_reduce,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,4.07808,4.11840,4.12160
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,block_reduce,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,14.29632,14.35904,14.36224
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,split_k8,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,4.05568,4.08064,4.11968
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,split_k8,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,8.21056,8.21632,8.21888
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,custom_gemm,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,4.07552,4.11904,4.12096
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,custom_gemm,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,12.28864,12.31104,12.31296
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,cublas,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,4.36480,4.40256,4.44544
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,cublas,B=1 S=1 L=2048 H=32 KV=8 D=128 capacity=2048 causal=1,10,50,21,9.46112,9.58976,9.87392
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,materialized,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,941.51233,941.61792,941.66718
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,online,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,246.00705,246.21121,246.31424
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,gqa_single,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,301.00095,301.05920,301.13855
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,gqa_flash,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,22.46656,22.53504,22.55360
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,custom_fused,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,28.65280,28.69568,28.71616
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,cublas_fused,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,32.82752,32.83136,32.84864
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,baseline,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,253.12639,253.46304,253.66783
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,thread_tile,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,571.24286,571.85791,572.38336
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,block_reduce,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,55.28896,55.31904,55.32992
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,split_k8,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,45.04000,45.07904,45.09696
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,custom_gemm,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,45.03872,45.07840,45.08096
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention,cublas,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,49.19744,49.21536,49.23392
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,baseline,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,75.77536,78.34048,78.91136
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,baseline,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,147.32736,153.07391,153.31136
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,thread_tile,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,71.70112,74.23680,75.80672
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,thread_tile,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,454.63361,473.18784,473.26593
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,block_reduce,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,10.24192,10.26496,10.28352
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,block_reduce,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,24.57792,24.60032,24.60672
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,split_k8,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,10.22656,10.26432,10.28288
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,split_k8,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,14.31552,14.35712,14.36096
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,custom_gemm,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,10.24128,10.26496,10.28288
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,custom_gemm,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,14.31168,14.35712,14.37376
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_qk,cublas,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,12.33408,12.37184,12.37312
+NVIDIA RTX PRO 6000 Blackwell Server Edition,120,13000,13000,attention_pv,cublas,B=8 S=1 L=4096 H=16 KV=4 D=128 capacity=4096 causal=1,10,50,21,16.46080,16.46784,16.46976

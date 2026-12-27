@@ -1,5 +1,6 @@
 #include "bench.cuh"
 #include "cuops/linear_ref.hpp"
+#include "cuops/mma_layout.hpp"
 #include "cuops/quant_ref.hpp"
 #include "cuops/ops/linear.h"
 #include "cuops/ops/mma.h"
@@ -41,6 +42,31 @@ struct Operand {
     }
 };
 
+// Exercise both load paths on identical bytes, independently of the YAML shapes.
+void check_fp8_loads(bench::Suite& b) {
+    constexpr int m = 32, n = 16, k = 64;
+    Operand x(m, k, Quant::FP8, 53, 1.f, b.stream), w(n, k, Quant::FP8, 59, .125f, b.stream);
+    const auto a = x.decode_cpu(b.stream), weight = w.decode_cpu(b.stream);
+    std::vector<float> expected(m * n);
+    tf::ref::linear(a.data(), weight.data(), expected.data(), m, n, k);
+    bench::Buffer<half> y(m * n);
+    bench::Buffer<std::uint8_t> shifted(m * k + 1);
+    auto check = [&](const char* label, const std::uint8_t* xp, const std::uint8_t* wp) {
+        CUDA_CHECK(cudaMemsetAsync(y.data(), 0xff, y.size() * sizeof(half), b.stream));
+        tf::mma_linear(xp, x.scales.data(), wp, w.scales.data(), y.data(), m, n, k,
+                       Quant::FP8, b.stream);
+        bench::check(label, y.download(b.stream), expected, .001f, .002f);
+    };
+    check("FP8 aligned", x.packed.data(), w.packed.data());
+    auto shift = [&](const Operand& operand) {
+        CUDA_CHECK(cudaMemcpyAsync(shifted.data() + 1, operand.packed.data(), operand.packed.size(),
+                                   cudaMemcpyDeviceToDevice, b.stream));
+        return shifted.data() + 1;
+    };
+    check("FP8 unaligned X", shift(x), w.packed.data());
+    check("FP8 unaligned W", x.packed.data(), shift(w));
+}
+
 void run_shape(bench::Suite& b, Quant fmt, int m, int n, int k) {
     const std::string op = fmt == Quant::Int8 ? "mma_int8" : "mma_fp8";
     const std::string shape = "M=" + std::to_string(m) + " N=" + std::to_string(n) +
@@ -57,7 +83,9 @@ void run_shape(bench::Suite& b, Quant fmt, int m, int n, int k) {
         bench::check(op + "/" + variant + " " + shape, y.download(b.stream), expected, .001f, .002f);
         b.measure(op, variant, shape, fn);
     };
-    test("m16n8k32", [&] {
+    const bool aligned = fmt == Quant::FP8 && tf::mma_layout::can_load_words(
+        x.packed.data(), w.packed.data(), m, n, k);
+    test(aligned ? "m16n8k32_aligned" : "m16n8k32", [&] {
         tf::mma_linear(x.packed.data(), x.scales.data(), w.packed.data(), w.scales.data(),
                        y.data(), m, n, k, fmt, b.stream);
     });
@@ -71,6 +99,13 @@ void run_shape(bench::Suite& b, Quant fmt, int m, int n, int k) {
     a = bench::to_float(bench::to_half(a));
     weight = bench::to_float(bench::to_half(weight));
     tf::ref::linear(a.data(), weight.data(), expected.data(), m, n, k);
+    if (fmt == Quant::FP8) {
+        x.unpack(b.stream);
+        w.unpack(b.stream);
+        test("predecoded_fp16_cublas", [&] {
+            tf::linear(b.handle, x.dense.data(), w.dense.data(), y.data(), m, n, k, b.stream);
+        });
+    }
     test("unpack_both_cublas_fp16", [&] {
         x.unpack(b.stream);
         w.unpack(b.stream);
@@ -90,6 +125,7 @@ int main(int argc, char** argv) {
                              b.device.major, b.device.minor);
                 continue;
             }
+            if (fmt == Quant::FP8 && &inputs == &b.config.quick) check_fp8_loads(b);
             for (auto [m, n, k] : inputs.mma) run_shape(b, fmt, m, n, k);
         }
     });
