@@ -35,7 +35,13 @@ endforeach()
 add_executable(demo_thread_tiling thread_tiling.cu)
 target_link_libraries(demo_thread_tiling PRIVATE cuops_transformer)
 
+add_executable(bench_load_latency load_latency.cu)
+target_compile_features(bench_load_latency PRIVATE cuda_std_17)
+target_link_libraries(bench_load_latency PRIVATE cuops_cuda)
+
 if(BUILD_TESTING)
+    add_test(NAME gpu_load_latency COMMAND bench_load_latency)
+    set_tests_properties(gpu_load_latency PROPERTIES LABELS gpu RUN_SERIAL TRUE)
     add_test(NAME gpu_thread_tiling COMMAND demo_thread_tiling)
     set_tests_properties(gpu_thread_tiling PROPERTIES LABELS gpu RUN_SERIAL TRUE)
     add_test(NAME gpu_attention_gemm COMMAND bench_attention --quick --check-only

@@ -85,6 +85,28 @@ build/rtx4060/benchmark/bench_decoder --check-only
 
 [逐次发射与 Correlation ID](docs/asset/attention/timeline.csv) · [绘图脚本](benchmark/plot_attention.py) · [Attention 测试入口](benchmark/attention.cu)
 
+## float 与 float4 全局内存读取延迟
+
+在 RTX 4060 Laptop GPU（SM89，CUDA 12.9，Release）上，单个活跃线程预热后使用 `.ca` 读取时，`float4` 每条指令读取 16 字节，约需 **38 周期**。同一条件下 `float` 读取 4 字节，约需 **32 周期**。下表给出[三轮测试](docs/asset/load_latency.csv)各轮中位数的中位数，纳秒值随 GPU 频率变化。
+
+| 缓存策略 | 活跃线程数 | float（周期 / ns） | float4（周期 / ns） |
+|---|---:|---:|---:|
+| `.ca` 允许使用 L1 | 1 | 32.00 / 12.16 | 37.97 / 14.49 |
+| `.ca` 允许使用 L1 | 32 | 32.00 / 12.16 | 44.03 / 16.78 |
+| `.cg` 绕过 L1 | 1 | 262.63 / 100.04 | 268.41 / 102.28 |
+| `.cg` 绕过 L1 | 32 | 265.65 / 101.17 | 281.00 / 107.04 |
+
+[微基准](benchmark/load_latency.cu)只启动一个 warp，相邻线程读取连续元素。每个线程先遍历一圈 31 个节点预热缓存，再用每次读出的地址发起下一次读取。每轮预热 5 对，采集 51 对样本，用 `clock64()` 对 16 条和 48 条相依读取分别计时，各累计 128 次，耗时差除以 `128 × (48 − 16)` 估算每条指令的延迟。用同一对样本的全局计时器和周期数换算纳秒。
+
+SM89 反汇编确认计时段分别使用 `LDG.E` 和 `LDG.E.128`，后两个向量分量在计时结束后参与校验。满 warp 每条指令请求的有效数据分别为 128 和 512 字节。该实验测量小工作集的相依读取延迟，无法据此推算冷缓存显存延迟或多 warp 吞吐量。
+
+```sh
+cmake --preset rtx4060
+cmake --build build/rtx4060 --target bench_load_latency
+build/rtx4060/benchmark/bench_load_latency
+ctest --test-dir build/rtx4060 -R '^gpu_load_latency$' --output-on-failure
+```
+
 ## 本地运行
 
 CPU 对照测试与量化误差实验使用 CMake 3.25+ 和 C++17，无需 CUDA 或 Python。所有预设都使用 yaml-cpp 0.8，CMake 优先查找本地安装，缺少时首次配置会下载依赖。离线构建可指定 `-DFETCHCONTENT_SOURCE_DIR_YAML-CPP=/path/to/yaml-cpp`。
