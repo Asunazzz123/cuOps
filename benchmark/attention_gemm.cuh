@@ -55,7 +55,7 @@ static __global__ void masked_softmax_half(const float* scores, half* probs, int
         probs[base + i*width] = __float2half_rn(x[i]*inv);
 }
 
-enum class GemmBackend { Baseline, ThreadTile, Wmma, Mma, Mma32, BlockReduce, SplitK8, Custom, Cublas };
+enum class GemmBackend { Baseline, ThreadTile, ThreadTileVectorized, Wmma, Mma, Mma32, BlockReduce, SplitK8, Custom, Cublas };
 
 // Both backends see the same row-major views. Each prefill GEMM processes one
 // query head across S tokens. For decode, combine all queries sharing a KV
@@ -76,6 +76,7 @@ class GemmAttention {
         switch (backend) {
         case GemmBackend::Baseline: return tf::baseline_gemm(g, suite.stream);
         case GemmBackend::ThreadTile: return tf::thread_tiled_gemm(g, suite.stream);
+        case GemmBackend::ThreadTileVectorized: return tf::thread_tiled_gemm(g, suite.stream, true);
         case GemmBackend::Wmma: return optimized(tf::GemmAlgo::Wmma);
         case GemmBackend::Mma: return optimized(tf::GemmAlgo::Mma);
         case GemmBackend::Mma32: return optimized(tf::GemmAlgo::Mma32);

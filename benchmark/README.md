@@ -169,6 +169,18 @@ FP8 使用 E4M3 输入、FP32 累加和 FP16 输出。FP4 使用 E2M1 输入、U
 
 [返回实验结论](../README.md#attention-性能对比)
 
+### 比较标量加载与向量化加载
+
+[gemm.cu](../src/gemm/gemm.cu) 中的 `thread_tiled_gemm(batch, stream, vectorized_load)` 默认使用标量加载（`thread_tile`），传入 `true` 启用向量化加载（`thread_tile_vectorized`）。两条路径共用 64×64×16 分块、每线程 4×4 累加和标量写回。向量化路径由前 128 个线程加载 A，后 128 个线程加载 B。每个线程沿物理行读取 8 个 FP16，完整且地址按 16 字节对齐时使用 `uint4`，否则逐元素读取并对越界位置补零。转置 B 时在写入共享内存时调整布局。
+
+在相同形状下分别比较 `attention_qk`、`attention_pv` 和完整 `attention` 的两条路径。历史 CSV 仅包含标量加载的 `thread_tile` 数据。可先运行下列检查，再单独计时。
+
+```sh
+cmake --build build/pro6000 --target demo_thread_tiling bench_attention --parallel 4
+ctest --test-dir build/pro6000 -R 'gpu_(thread_tiling|attention)' --output-on-failure
+compute-sanitizer --tool memcheck --error-exitcode 1 build/pro6000/benchmark/demo_thread_tiling
+```
+
 ```sh
 build/pro6000/benchmark/bench_attention --warmup 10 --repeats 50 --samples 21
 ```

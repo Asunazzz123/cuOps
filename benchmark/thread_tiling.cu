@@ -60,7 +60,10 @@ static void example(int m, int n, int k, bool transpose_b, int pad) {
     const std::string label = std::string(transpose_b ? "A*B^T" : "A*B") +
         (fp32 ? " FP32" : " FP16") + " M=" + std::to_string(m) +
         " N=" + std::to_string(n) + " K=" + std::to_string(k);
-    bench::check(label, dc.download(nullptr), expected, 0, 0);
+    bench::check("thread_tile " + label, dc.download(nullptr), expected, 0, 0);
+    dc.upload(sentinel, nullptr);
+    tf::thread_tiled_gemm(g, nullptr, true);
+    bench::check("thread_tile_vectorized " + label, dc.download(nullptr), expected, 0, 0);
     bench::Buffer<float> scratch(batches * 8 * 4 * 128);
     for (const auto algo : {tf::GemmAlgo::Wmma, tf::GemmAlgo::Mma, tf::GemmAlgo::Mma32,
                             tf::GemmAlgo::BlockReduce, tf::GemmAlgo::SplitK8, tf::GemmAlgo::Auto}) {
@@ -75,6 +78,8 @@ static void example(int m, int n, int k, bool transpose_b, int pad) {
 
 int main() try {
     example<float>(64, 64, 16, false, 0);  // One full tile.
+    example<half>(65, 71, 23, true, 0);   // Odd row strides and unaligned second batch.
+    example<float>(65, 73, 25, false, 0); // Vector prefix and a one-element tail.
     example<float>(67, 83, 35, true, 3);   // QK: partial M, N and K tiles.
     example<half>(67, 83, 35, false, 3);   // PV: strided output and FP16 cast.
     example<half>(4, 128, 257, false, 0);  // Grouped decode.

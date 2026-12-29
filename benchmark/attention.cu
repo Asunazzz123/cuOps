@@ -174,7 +174,8 @@ static void compare(bench::Suite& b, int batch, int seq, int len, int h, int kv,
                               batch, seq, len, h, kv, dim, causal, capacity);
     using Backend = bench::GemmBackend;
     std::vector<std::pair<const char*, Backend>> variants = {
-        {"baseline", Backend::Baseline}, {"thread_tile", Backend::ThreadTile}};
+        {"baseline", Backend::Baseline}, {"thread_tile", Backend::ThreadTile},
+        {"thread_tile_vectorized", Backend::ThreadTileVectorized}};
     if (seq % 64 == 0 && len % 64 == 0 && dim % 64 == 0) {
         variants.emplace_back("wmma64", Backend::Wmma);
         variants.emplace_back("mma64", Backend::Mma);

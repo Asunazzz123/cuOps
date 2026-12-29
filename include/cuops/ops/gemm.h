@@ -33,6 +33,8 @@ void optimized_gemm(const GemmBatch& batch, cudaStream_t stream, GemmAlgo algo,
                     float* workspace = nullptr, size_t workspace_floats = 0);
 
 // Same contract, with a 64x64 block tile and a 4x4 per-thread accumulator.
-void thread_tiled_gemm(const GemmBatch& batch, cudaStream_t stream);
+// Vectorized loads read eight FP16 values per aligned 16-byte chunk.
+// Partial or misaligned chunks fall back to scalar loads. Stores stay scalar.
+void thread_tiled_gemm(const GemmBatch& batch, cudaStream_t stream, bool vectorized_load = false);
 
 }  // namespace cuops::tf
